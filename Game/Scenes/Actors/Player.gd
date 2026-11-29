@@ -10,6 +10,29 @@ extends Character2D
 #but any persistant/dynamic inventory would need to be redirected to the save state.
 #@onready var inventory = $Inventory
 
+@export var is_platformer : bool :
+	set(value):
+		if (value != is_platformer):
+			is_platformer = value
+			#movement_component.enable_gravity = is_platformer
+			if (!is_platformer):
+				#should make a function so this logic can be expanded upon
+				#movement_type_changed() or something 
+				movement_component.forces.erase("jump")
+				movement_component.forces.erase("gravity")
+				if(body is CharacterBody2D):
+					body.motion_mode =CharacterBody2D.MOTION_MODE_FLOATING
+			else:
+				body.motion_mode =CharacterBody2D.MOTION_MODE_GROUNDED
+
+@export var jump_force:float = 100.0
+@export var gravity_factor:float=1.0
+
+@export var max_jumps:int = 1
+
+var jumps:int = 0
+var jumped:bool = false
+
 var passing = false:
 	set(value):
 		if (passing != value):
@@ -100,8 +123,49 @@ func on_interaction(source_pawn:Node, collider:Node, data:={}):
 		player_state.player_debug_message = ''
 
 func get_move_direction() -> Vector2:
-	return %Brain.get_move_direction(body.position)
+	if (!is_platformer):
+		return %Brain.get_move_direction(body.position)
+	return Vector2(%Brain.get_move_direction(body.position).x,0.0)
 
+func update_jump(delta:float=1.0):
+	var jump_velocity = movement_component.forces.get("jump",Vector2())
+	if (body.is_on_floor() and !jumped):
+		jump_velocity = Vector2.ZERO
+		jumps = 0
+	elif(jump_velocity.length() < 1):
+		jump_velocity = Vector2.ZERO
+		jumps = 0
+	else:
+		jump_velocity *= (1-delta*(jump_force/(jump_velocity.length()+1)))
+		jumped = false
+	movement_component.forces.set("jump",jump_velocity)
+	
+func update_gravity(delta:float=1.0)-> void:
+	if (!body.is_on_floor()):
+		#NOTE: dose not need to be update every process, but gravity settings could change
+		var gravity: float = ProjectSettings.get_setting("physics/2d/default_gravity", 0)
+		var gravity_direction: Vector2 = ProjectSettings.get_setting("physics/2d/default_gravity_vector", Vector2.ZERO)
+		movement_component.forces.set("gravity",gravity_direction * gravity * gravity_factor)
+	else:
+		movement_component.forces.erase("gravity")
+
+	
+func on_action_triggered(action:String, value:float)-> void:
+	if action == 'Jump' and is_platformer:
+		if (jumps <= max_jumps or body.is_on_floor()):
+			movement_component.forces.set("jump",Vector2.UP*jump_force)
+			jumped = true
+			jumps += 1
+		return
+	super(action,value)
+	
+func _physics_process(delta: float) -> void:
+	super(delta)
+	#if is_platformer gets modify at run time, it should clear jump force from 
+	#movement componenet
+	if (is_platformer):
+		update_jump(delta)
+		update_gravity(delta)
 
 func move(delta=1.0):
 	#NOTE: Still not syncing with sprint
@@ -112,12 +176,16 @@ func move(delta=1.0):
 		player_state.player_debug_message = (
 			"\n d "+str(direction) + 
 			" \n v " +str(body.velocity)+ 
-			" \n jv " +str(movement_component.jump_velocity) 
+			"\n dms: " + str(movement_component.default_max_speed) +
+			" ms: " + str(movement_component.max_speed) +
+			" speed: " + str(body.velocity.length()) +
+			"\n forces " + str(movement_component.forces)
 		)
 	if body is RigidBody2D:
 		player_state.player_debug_message = str(direction) + str(body.linear_velocity)
-		
-	if (direction.y > 0):
+	
+	#TODO: should store down as an action and just check for it
+	if ( %Brain.get_move_direction(body.position).y > 0):
 		passing = true
 	else:
 		passing = false

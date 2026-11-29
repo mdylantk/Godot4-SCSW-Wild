@@ -176,6 +176,7 @@ controller = ExtResource("9_dfeth")
 [node name="CharacterBody2D" type="CharacterBody2D" parent="." unique_id=1268195745]
 collision_layer = 261
 collision_mask = 435
+motion_mode = 1
 
 [node name="Collsion" type="CollisionShape2D" parent="CharacterBody2D" unique_id=1930655629]
 position = Vector2(0, 4)

@@ -4,7 +4,5 @@
 
 [resource]
 script = ExtResource("1_v7bu1")
-vertical_direction = 0
 enable_jump = true
-enable_gravity = true
 metadata/_custom_type_script = "uid://d2uxe4dbfwttl"

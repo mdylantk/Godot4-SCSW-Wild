@@ -12,25 +12,38 @@ signal interacted(instigator, interactee, data)
 
 signal facing_changed(new_facing:Vector2, old_facing:Vector2)
 signal movement_state_change(new_value:MovementStates, old_value:MovementStates, direction:Vector2)
-
 #decided how save states work for base character. load and save could be added and do nothing
 #and have player and things override them or leave them out for group call or something
 signal character_state_changed(old_state: State, new_state: State)
 
 signal body_moved(body : PhysicsBody2D, old_position:Vector2, difference:Vector2)
+signal body_changed(old_body: PhysicsBody2D, new_body: PhysicsBody2D)
+
+signal movement_component_changed(old_component:Movement_Component_2D, new_component:Movement_Component_2D)
 
 enum MovementStates { IDLE, STOPPED, WALKING, SPRINTING, TURNING }
 
 #NOTE: Moving game state ref to characters that save or need it
 #might be good to think about ways to have saving slotable.
 
-@export var body : PhysicsBody2D
+@export var body : PhysicsBody2D:
+	set(value):
+		if (value != body):
+			var old_body = body
+			body = value
+			body_changed.emit(old_body, value)
 ##This is for caculate velocity change and store varibles related to how it change
 @export var movement_component : Movement_Component_2D = get_default_movement_component():
 	set(value):
-		#This will make a copy incase a tres ref was used. The component may
-		#have some values that change such as the sprint strength.
-		movement_component = value.duplicate()
+		if value.is_template:
+			var old_value = movement_component
+			movement_component = value.duplicate()
+			movement_component.is_template = false
+			movement_component_changed.emit(old_value,movement_component)
+		elif movement_component != value:
+			var old_value = movement_component
+			movement_component = value
+			movement_component_changed.emit(old_value,movement_component)
 
 @export var facing_direction : Vector2 = Vector2.RIGHT :
 	set (value):
@@ -55,11 +68,6 @@ enum MovementStates { IDLE, STOPPED, WALKING, SPRINTING, TURNING }
 		character_state = value
 		character_state_changed.emit(old_state,value)
 
-#func character_state_changed(old_state: State, new_state: State) :
-#	pass
-
-
-
 ##allow children character to override the default movement component
 func get_default_movement_component()->Movement_Component_2D:
 	return Movement_Component_2D.new()
@@ -71,15 +79,6 @@ var movement_state : MovementStates = MovementStates.IDLE:
 			movement_state_change.emit(value,movement_state,facing_direction)
 			movement_state = value
 			
-
-#may keep the brain for more control for the base character, but it might be changed to a resource
-#func brain_assigned(new_brain:Base_Brain):
-#	new_brain.action_triggered.connect(on_action_triggered)
-#	pass
-#func brain_unassigned(old_brain:Base_Brain):
-#	old_brain.action_triggered.disconnect(on_action_triggered)
-#	pass
-
 func get_inventory()->Advance_Inventory:
 	return null
 
@@ -153,9 +152,6 @@ func on_action_triggered(action:String, value:float)-> void:
 	if action == "Interact":
 		print_debug("MEOOW?")
 		interact()
-		pass
-	if action == 'Jump':
-		movement_component.jump(body)
 
 func _physics_process(delta: float) -> void:
 	if (!body || !movement_component):
