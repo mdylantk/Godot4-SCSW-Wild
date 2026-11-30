@@ -1,0 +1,7 @@
+[gd_scene format=3 uid="uid://731tv1hn1v67"]
+
+[ext_resource type="Script" uid="uid://qymtfseotykn" path="res://addons/action_system/action_system.gd" id="1_dkcgk"]
+
+[node name="ActionSystem" type="Node" unique_id=229885283]
+script = ExtResource("1_dkcgk")
+metadata/_custom_type_script = "uid://qymtfseotykn"

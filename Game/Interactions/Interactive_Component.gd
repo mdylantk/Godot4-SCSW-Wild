@@ -1,4 +1,8 @@
 class_name Interactive_Component extends Node#StaticBody2D
+#TODO: clean this up and see what is need and what is not. any time base stuff may
+#be something to extend on except a few triggers. also actions may have their own
+#system so may try to offload much of the managing to the action system
+
 #Note: will be a Node. children can then be allowed to connect to other node functions
 #like area2D overlap stuff
 signal started(data:Interactive_Data)

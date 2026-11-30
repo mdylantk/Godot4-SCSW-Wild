@@ -30,6 +30,7 @@ general/text_to_speech=true
 [autoload]
 
 Game="uid://dvaxx0ke0p27m"
+Action_System_Manager="*uid://qymtfseotykn"
 
 [display]
 
@@ -44,7 +45,7 @@ export/convert_text_resources_to_binary=false
 
 [editor_plugins]
 
-enabled=PackedStringArray("res://addons/action_system/plugin.cfg", "res://addons/minimize_html_build/plugin.cfg")
+enabled=PackedStringArray("res://addons/action_system/plugin.cfg", "res://addons/game_base/plugin.cfg", "res://addons/minimize_html_build/plugin.cfg")
 
 [file_customization]
 
