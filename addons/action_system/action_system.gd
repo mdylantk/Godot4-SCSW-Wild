@@ -62,26 +62,23 @@ static func is_vaild_state(state:Action_State)->bool:
 	if (state.owner):
 		return true
 	return false
-
-	#NOTE: state need to be diffrent per action else thing get shared that not ment to be shared
-	#but need state to be connected to before the action is ran.\
-	#could pass an action and a state and expect the state to be new. if action is noy null
-	#could be used to check, but action may be asign before so it better to state to make
-	#a new state per action (and owner/target(s) combo) 
-static func run_action(state:Action_State, action:Base_Action = null, manager:Action_System = Action_System.manager)->bool:
-	if (!action):
-		action = state.action
-	assert(action,"No vaild action passed or stored in action state.")
-	state.action = action
 	
-	var sucess:bool
+#NOTE: state need to be diffrent per action else thing get shared that not ment to be shared
+#but need state to be connected to before the action is ran.\
+#could pass an action and a state and expect the state to be new. if action is noy null
+#could be used to check, but action may be asign before so it better to state to make
+#a new state per action (and owner/target(s) combo) 
 
+static func run_action(state:Action_State, manager:Action_System = Action_System.manager)->bool:
+	var action : Base_Action = state.action
+	assert(action,"No vaild action.")
+	
 	if(manager):
 		#set up the state and return if failed
 		#also disposing since it assumed to be managed
-		if (!action.setup(state)):
-			state.dispose()
-			return false
+		#if (!action.setup(state)):
+		#	state.dispose()
+		#	return false
 		
 		#this is a debug var to see the state of the last action
 		#since active actions should be empty since they should be disposed
@@ -97,89 +94,65 @@ static func run_action(state:Action_State, action:Base_Action = null, manager:Ac
 		#monitor them for debugging reasons. So do not referred if expectin this 
 		#system to managed when disposed is called or additinal run is called
 		if (state.is_referred):
-			sucess = action.run(state)
+			state.ended.connect(manager.on_action_end)
+			state.disposed.connect(manager.on_action_disposed)
 			manager.referred_actions.append(state)
-			state.ended.connect(manager.on_action_end)
-			state.disposed.connect(manager.on_action_disposed)
-			#return early to diable disposed
-			return sucess
+			return action.run(state)
 		elif(state.activation_delay > 0.0):
-			manager.delayed_actions.append(state)
+			#NOTE TODO: anything that have a timer probably needs to keep a ref to it so it can be paused
+			#this also means that a timer per action might need to be created, though timer groups may
+			#share a timer at the cost of no controll over the action time without also affecting the group
 			state.ended.connect(manager.on_action_end)
 			state.disposed.connect(manager.on_action_disposed)
-			manager.get_tree().create_timer(state.activation_delay).timeout.connect(
+			state.delay_timer = manager.get_tree().create_timer(state.activation_delay,false)
+			manager.delayed_actions.append(state)
+			state.delay_timer.timeout.connect(
 				manager.run_delayed_action.bind(state),4
 			)
 		else:
-			sucess = action.run(state)
-			
+			#active actions should monitor all actions if enable so need to be
+			#added about the run so it can log it
 			manager.manage_other_action(state)
-			return sucess
-			#TODO:
-			#other cases should be handle before the active action debug array case
-			#and return once set up correctly
-			#activation_delay
-			#for debugging, will store all actions as active actions if not handled
-			#by other means
-			#NOTE: this will fail on dispose on end cases. such cases wont be logable here
-			#and will need to depend on last action or a diffrent approch
-			#also will ignore all states that dispose on end to reduce overhead for this debug
-			if (manager.monitor_other_actions and !state.disposed_on_end):
-				manager.active_actions.append(state)
-				state.ended.connect(manager.on_action_end)
-				state.disposed.connect(manager.on_action_disposed)
-				if (manager.other_actions_disposed_delay > 0):
-					manager.get_tree().create_timer(manager.other_actions_disposed_delay).timeout.connect(
-						func():
-							state.dispose()
-					,4)
-					#NOTE: returning here since this one case manage disposing
-					return sucess
-			#NOTE: should note return for active_actions since they should be disposed
-			#on end if not handled elsewhere
+			return action.run(state)
 			
 		manager.manage_action(state)
-	else:
-		if (!action.setup(state)):
-			return false
-		sucess = action.run(state)
-	#NOTE: referred might only get flaged on after run is ran first
-	#also may need to think if all functions should start at run to decided
-	#if it started or running an aditinal time (it easier with one call though)
-	
-	#NOTE: wont disposed states not managed by action system
-	#caller should manage it themselves in that case
-	return sucess
-	#also could add signals to notify when one starts, but rather have the ones with the
-	#state ref connects to the state.
+	return action.run(state)
 
 ##free all ref to the passed action state for this node
 func free_action(action_state:Action_State):
-	active_actions.erase(action_state)
+	#active_actions.erase(action_state)
 	referred_actions.erase(action_state)
+	delayed_actions.erase(action_state)
+	if (action_state.delay_timer):
+		action_state.delay_timer.time_left = 0
+	if (other_actions_disposed_delay > 0 and active_actions.has(action_state)):
+		get_tree().create_timer(other_actions_disposed_delay).timeout.connect(
+			func():
+				active_actions.erase(action_state)
+		,4)
 	
 func on_action_end(action_state:Action_State):
 	action_state.ended.disconnect(on_action_end)
 
 func on_action_disposed(action_state:Action_State):
 	action_state.disposed.disconnect(on_action_disposed)
+	#null timers just to be safe #NOTE TODO make sure to check if it is the correct
+	#timer instances, though the timers set should be done by this system if managed by it
 	free_action(action_state)
+	if (action_state.delay_timer is SceneTreeTimer):
+		action_state.delay_timer=null
+	
 
 func manage_other_action(action_state:Action_State):
 	if (action_state.is_disposed):
 		#return if disposed since the state is invaild by the time this is called
 		return
-	if (monitor_other_actions and !action_state.disposed_on_end):
+	if (monitor_other_actions):
 		active_actions.append(action_state)
 		if (!action_state.ended.is_connected(on_action_end)):
 			action_state.ended.connect(on_action_end)
 		if (!action_state.disposed.is_connected(on_action_disposed)):
 			action_state.disposed.connect(on_action_disposed)
-		if (other_actions_disposed_delay > 0):
-			get_tree().create_timer(other_actions_disposed_delay).timeout.connect(
-				func():
-					action_state.dispose()
-			,4)
 	else:
 		manage_action(action_state)
 
@@ -193,6 +166,12 @@ func manage_action(action_state:Action_State):
 #dose that
 func run_delayed_action(action_state:Action_State):
 	manager.delayed_actions.erase(action_state)
+	#clear the timer. the timer set should be the one this assigned
+	#should use loop timer for any kind of repeating
+	if (action_state.delay_timer is SceneTreeTimer):
+		action_state.delay_timer=null
+	if (action_state.is_disposed):
+		return false
 	var sucess = action_state.action.run(action_state)
 	#NOTE: Before this should match the correct case for dedicated managed type
 	#and then run other if non was handled

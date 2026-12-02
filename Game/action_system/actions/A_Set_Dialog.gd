@@ -55,13 +55,15 @@ func _run(action_state:Action_State) -> bool:
 	#owner can keep tabs on the state changes
 	if accept_action != null:
 		dialog_state.accept_task = func():
-			accept_action.run(action_state)
+			run_sub_action(accept_action,action_state)
+			#accept_action.run(action_state)
 	else:
 		dialog_state.accept_task = func():pass
 		
 	if cancel_action != null:
 		dialog_state.cancel_task = func():
-			cancel_action.run(action_state)
+			run_sub_action(cancel_action,action_state)
+			#cancel_action.run(action_state)
 	else:
 		dialog_state.cancel_task = func():pass
 	

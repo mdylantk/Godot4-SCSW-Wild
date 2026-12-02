@@ -7,13 +7,14 @@ const KEY_ACTION_STATE : String = 'action_state'
 
 @export var action : Base_Action
 
-func on_action_end(data:Action_State):
-	end_interact(data.is_canceled)
-	data.ended.disconnect(on_action_end)
+func on_action_end(action_state:Action_State):
+	end_interact(action_state.is_canceled)
+	action_state.ended.disconnect(on_action_end)
 
 func _run():
 	if action != null:
-		var action_state = Action_State.new(interactor,interactee)
+		#var action_state = Action_State.new(interactor,interactee)
+		var action_state = action.setup_state(interactor,interactee)
 		#TODO: decide if action need to be stored
 		data[KEY_ACTION] = action
 		data[KEY_ACTION_STATE] = action_state
@@ -23,7 +24,7 @@ func _run():
 		#and the node/class is to make debuging, monitering, and exicuting of actions
 		#simple and universal (at the cost of all long term actions being manage at global level
 		#if using the global manager
-		var vaild_action : bool = Action_System.run_action(action_state,action)
+		var vaild_action : bool = Action_System.run_action(action_state)
 		#var vaild_action : bool =  action.run(action_state)
 		
 		if vaild_action and action_state.is_referred:

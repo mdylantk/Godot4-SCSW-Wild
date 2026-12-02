@@ -63,6 +63,17 @@ const KEY_IS_CANCELED : String = '_is_canceled'
 #that wont be loss if action state changes (such as a new action using
 #an old action's state).
 
+var _data :Dictionary[String,Variant]
+
+#NOTE: timer slot are reserver for possible timers for this action
+#they should not be transfered nor saved (except current time).
+#on save, it may need to save the time it is at, but timers should 
+#be handled externally and what assign them should reassign them on load
+#additinal timers may be added to data or an extended state, but that action
+#will decided how they are treated
+var delay_timer:Object
+var loop_timer:Object
+
 ##the one that calls the actions. most likly character2d or a container node
 var owner : Node : 
 	set(value):
@@ -97,7 +108,23 @@ var action : Base_Action :
 		set_data('_action',value)
 	get:
 		return get_data('_action',action)
-		
+
+#Note: this may need cleanup. creator of actions should connect to sub action's
+#disposed signal and remove it from sub_actions and either end or dispose itself once it is 
+#empty. may need to decided how parent action should dispose while having subaction
+#could end it or dispose it. probably end with a cancel and then disposed
+##this is reserve for actions that calls multiple actions so they can be monitored
+##and managed after being called with the primary state
+var sub_actions: Array[Action_State]
+
+
+#NOTE: removing the setter on some properties that probably should not
+#live in data. I kept the getter incase data override them 
+#except is_disposed since that should be not saved or transfered
+#some probably should not be overrided in data, but keeping it just in case
+#since it is unlikly they will be set. Disabling should be only fo things that
+#that should not be saved and not be transfer to a new state
+	
 ##state if the action data is being handled
 ##by a diffrent system. This is used to see if
 ##a action transfer ownership of it state during its run logic.
@@ -105,33 +132,27 @@ var action : Base_Action :
 ##sometime later. '$on_end' may be added to the data that should be 
 ##called when the action is done. 
 var is_referred : bool = false :
-	set(value):
-		_data.set(KEY_IS_REFERRED,value)
+	#set(value):
+	#	_data.set(KEY_IS_REFERRED,value)
 	get:
 		return _data.get(KEY_IS_REFERRED, is_referred)
 
 ##This is for referred cases to state the action was force ended instead of natural
 ##used to stop state changes from happening on end depending on the system that handles it.
 var is_canceled : bool = false:
-	set(value):
-		_data.set(KEY_IS_CANCELED,value)
+	#set(value):
+	#	_data.set(KEY_IS_CANCELED,value)
 	get:
 		return _data.get(KEY_IS_CANCELED, is_canceled)
 		
-var is_disposed : bool = false:
-	set(value):
-		_data.set("_is_disposed",value)
-	get:
-		return _data.get("_is_disposed", is_disposed)
-
-##an optinal flag to suto disposed on end. If not set, the node managing this
-##needs to call disposed when it is finished with it. An action might also call
-##it on its state if design that way.		
-var disposed_on_end : bool = false:
-	set(value):
-		_data.set("_disposed_on_end",value)
-	get:
-		return _data.get("_disposed_on_end", disposed_on_end)
+var is_disposed : bool = false#:
+	#set(value):
+	#	_data.set("_is_disposed",value)
+	#get:
+	#	return _data.get("_is_disposed", is_disposed)
+	
+##A flag so the action knows if it should call end on action
+var is_ended : bool = false
 
 ##The action init (or every) run call will be delay by this amount if the handler
 ##supports it. Note that the action may also have a property like this
@@ -140,18 +161,11 @@ var disposed_on_end : bool = false:
 ##and action should be extended to increase or decrease this base on 
 ##modifies in the state
 var activation_delay: float = 0.0:
-	set(value):
-		_data.set("_activation_delay",value)
+	#set(value):
+	#	_data.set("_activation_delay",value)
 	get:
 		return _data.get("_activation_delay", activation_delay)
-	
 
-#will use a dictionary instead of data
-#and handle the action state more of a container and
-#interface with the data (all properties related to the data
-#would be stored in the data and the properties in the class
-#will fetch and store to the data while mantaining types and formats)
-var _data :Dictionary[String,Variant]
 
 ##return the raw data dictionary
 func get_data(key:String, default:Variant= null)->Variant:
@@ -174,31 +188,23 @@ func set_data(key:String, value:Variant, cull_null:bool = false)-> void:
 func get_action() -> Base_Action:
 	return action
 
-#assign a callback to call on end. if callback is null,
-#then it will remove it from data
-
-#call the end logic if assign.
-#NOTE: might need to clear it after? depends on if all ref
-#are cleared when the action state is removed
-#also depends on if this should be the final end logic.
-#NOTE: may keep this function so logic can be ran on end here
-#could also have run and stuff instead of expecting outter to emit the signals
-func end()->void:
-	ended.emit(self)
-	if (disposed_on_end):
-		dispose()
-	#get_data(KEY_ON_END, func():pass).call(is_canceled)
-
 func dispose():
 	is_disposed = true
 	disposed.emit(self)
+	#NOTE: if sub actions states are needed to be reused or their
+	#state salvage, then do so on the dispose signal callback
+	#and remove from subaction if need to prevent disposal or early ending 
+	for action_state in sub_actions:
+		action_state.end(true)
+		action_state.dispose()
+		
 
 func _init(new_owner:Node, new_target:Node = null,data:Dictionary[String,Variant]={}) -> void:
-	#NOTE: decided if the meta pass should be used or duplicated. the caller
-	#could pass a ref it tracks or duplicate it not the case, but may be misleading
-	#where it could use the action state instead
-	#NOTE: data need to be set first
-	_data = data
+	#NOTE: data is to allow setting dynamic varibles eaier and to bulk copy properties
+	#from a state to a new state. currently the full state lives in _data
+	#this may change to some properties later that should not need to be saved or
+	#transfered
+	_data = data.duplicate()
 	#TODO: Remove setting object meta 
 	#if !data.is_empty():
 	#	for key in data:

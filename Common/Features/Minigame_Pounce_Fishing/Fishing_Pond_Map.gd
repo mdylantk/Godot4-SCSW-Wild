@@ -123,8 +123,11 @@ func end(is_canceled:bool = false):
 	clear_fish()
 	mouse_state = -1 
 	if state.action_state:
-		state.action_state.is_canceled = is_canceled
-		state.action_state.end()
+		#state.action_state.is_canceled = is_canceled
+		#NOTE: using the action to end instead of the state. may rename the state end
+		#to _end since it is more of an helper for the action to end the state and 
+		#emit the proper signals. also could remove end and use the signal
+		state.action_state.action.end(state.action_state,is_canceled)
 		state.action_state = null
 	state.end.emit()
 

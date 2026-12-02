@@ -15,7 +15,13 @@
 [ext_resource type="Script" uid="uid://dpcfqu6pi0uwi" path="res://Common/Features/Inventory/Item.gd" id="13_0rf3b"]
 [ext_resource type="Script" uid="uid://duo75yc6pgaxj" path="res://Game/action_system/actions/A_Give_Item_To_Player.gd" id="14_gnhg2"]
 [ext_resource type="Resource" uid="uid://x517m2u6per1" path="res://Game/States/test_state.tres" id="15_abs8k"]
+[ext_resource type="Script" uid="uid://cbcfpkqn4nnk7" path="res://Game/Interactions/Interactive_Component.gd" id="16_eva78"]
+[ext_resource type="Script" uid="uid://blc8ggf5tiukf" path="res://addons/action_system/base_action.gd" id="16_iv3de"]
 [ext_resource type="Texture2D" uid="uid://bm67u18sl77a1" path="res://Game/Assets/Kenney_1-bit-pack/Tilesheet/Modified/Characters.png" id="16_jh267"]
+[ext_resource type="Script" uid="uid://jr7x6xdkl7nc" path="res://Game/action_system/actions/A_Send_Notification.gd" id="17_eva78"]
+[ext_resource type="Resource" uid="uid://dkc6l4f8ve4t5" path="res://Game/States/UI_State.tres" id="18_1vtj6"]
+[ext_resource type="Script" uid="uid://b44qvt8sxyb4n" path="res://addons/action_system/base_conditional.gd" id="19_jqk4e"]
+[ext_resource type="Script" uid="uid://dfy3ov8dvt5i6" path="res://addons/action_system/action_group.gd" id="20_vk6f4"]
 
 [sub_resource type="Resource" id="Resource_u6lsk"]
 script = ExtResource("7_qdaw7")
@@ -100,12 +106,51 @@ func _on_interactive_component_body_entered(body: Node2D) -> void:
 	character_state.set_data(\"points\",character_state.get_data(\"points\",0)+point)
 "
 
+[sub_resource type="Resource" id="Resource_856al"]
+script = ExtResource("17_eva78")
+message = "meow"
+ui_state = ExtResource("18_1vtj6")
+metadata/_custom_type_script = "uid://jr7x6xdkl7nc"
+
+[sub_resource type="Resource" id="Resource_dnsic"]
+script = ExtResource("7_qdaw7")
+action = SubResource("Resource_856al")
+metadata/_custom_type_script = "uid://cel2qwa77xtl5"
+
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_g4v7s"]
 size = Vector2(16, 16)
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_g4v7s"]
 atlas = ExtResource("16_jh267")
 region = Rect2(112, 32, 16, 16)
+
+[sub_resource type="Resource" id="Resource_rjd6r"]
+script = ExtResource("17_eva78")
+message = "mew 1"
+ui_state = ExtResource("18_1vtj6")
+metadata/_custom_type_script = "uid://jr7x6xdkl7nc"
+
+[sub_resource type="Resource" id="Resource_0jih2"]
+script = ExtResource("17_eva78")
+message = "mew 2"
+ui_state = ExtResource("18_1vtj6")
+metadata/_custom_type_script = "uid://jr7x6xdkl7nc"
+
+[sub_resource type="Resource" id="Resource_a8jaf"]
+script = ExtResource("17_eva78")
+message = "mew 3"
+ui_state = ExtResource("18_1vtj6")
+metadata/_custom_type_script = "uid://jr7x6xdkl7nc"
+
+[sub_resource type="Resource" id="Resource_gnhg2"]
+script = ExtResource("20_vk6f4")
+actions = Array[ExtResource("16_iv3de")]([SubResource("Resource_rjd6r"), SubResource("Resource_0jih2"), SubResource("Resource_a8jaf")])
+metadata/_custom_type_script = "uid://dfy3ov8dvt5i6"
+
+[sub_resource type="Resource" id="Resource_0rf3b"]
+script = ExtResource("7_qdaw7")
+action = SubResource("Resource_gnhg2")
+metadata/_custom_type_script = "uid://cel2qwa77xtl5"
 
 [node name="TileMap" type="Node2D" unique_id=1020334460 node_paths=PackedStringArray("tile_layers")]
 y_sort_enabled = true
@@ -189,14 +234,17 @@ interactive_data = SubResource("Resource_0gjrj")
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Sprite_Object/Interact_Component" unique_id=1878258457]
 shape = SubResource("RectangleShape2D_abs8k")
 
-[node name="test1" type="Node2D" parent="." unique_id=1888218685 node_paths=PackedStringArray("body")]
+[node name="test1" type="Node2D" parent="." unique_id=1888218685]
 position = Vector2(128, 128)
 script = SubResource("GDScript_57qmd")
-body = NodePath("")
 character_state = ExtResource("15_abs8k")
 metadata/_custom_type_script = "uid://tvjt2y7qu2xc"
 
 [node name="Interactive_Component" type="Area2D" parent="test1" unique_id=1092902335]
+collision_layer = 8
+collision_mask = 8
+script = ExtResource("16_eva78")
+interactive_data = SubResource("Resource_dnsic")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="test1/Interactive_Component" unique_id=678829470]
 shape = SubResource("RectangleShape2D_g4v7s")
@@ -204,11 +252,10 @@ shape = SubResource("RectangleShape2D_g4v7s")
 [node name="Sprite2D" type="Sprite2D" parent="test1" unique_id=1289628502]
 texture = SubResource("AtlasTexture_g4v7s")
 
-[node name="test2" type="Node2D" parent="." unique_id=1115342002 node_paths=PackedStringArray("body")]
+[node name="test2" type="Node2D" parent="." unique_id=1115342002]
 position = Vector2(104, 128)
 script = SubResource("GDScript_57qmd")
 point = 8.0
-body = NodePath("")
 character_state = ExtResource("15_abs8k")
 metadata/_custom_type_script = "uid://tvjt2y7qu2xc"
 
@@ -216,6 +263,10 @@ metadata/_custom_type_script = "uid://tvjt2y7qu2xc"
 texture = SubResource("AtlasTexture_g4v7s")
 
 [node name="Interactive_Component" type="Area2D" parent="test2" unique_id=1907779122]
+collision_layer = 8
+collision_mask = 8
+script = ExtResource("16_eva78")
+interactive_data = SubResource("Resource_0rf3b")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="test2/Interactive_Component" unique_id=2014099476]
 shape = SubResource("RectangleShape2D_g4v7s")

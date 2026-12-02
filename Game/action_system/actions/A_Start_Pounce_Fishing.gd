@@ -7,7 +7,6 @@ class_name A_Start_Pounce_Fishing extends Base_Action
 func _setup(action_state:Action_State)->bool:
 	#set up the state. since fishing game is handling it, it need to be marked as
 	#referred
-	action_state.disposed_on_end = true
 	action_state.is_referred = true
 	return true
 
