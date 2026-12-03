@@ -110,6 +110,9 @@ func _on_interactive_component_body_entered(body: Node2D) -> void:
 script = ExtResource("17_eva78")
 message = "meow"
 ui_state = ExtResource("18_1vtj6")
+default_interval = 2000
+default_max_cycles = 10
+default_cooldown = 3000
 metadata/_custom_type_script = "uid://jr7x6xdkl7nc"
 
 [sub_resource type="Resource" id="Resource_dnsic"]

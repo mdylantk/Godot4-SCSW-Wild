@@ -14,6 +14,26 @@ class_name Base_Action extends Resource
 #TODO: deicide and make sure false is return (probably return true of handled
 #and false means something went wrong and action ran did not do anything)
 
+#NOTE: the action state can override some of the default export. Most cases the
+#action decides them and add them on setup. in short a actions should use the state
+#version(varient) and the defaults to caculate the correct value.
+#note: things like interval could be an object like a curve that takes the time
+#pass or times ran
+#Time.get_ticks_msec()
+##The delay in milliseconds that the action would like to pass before being ran
+@export var default_delay :int
+##The time in milliseconds the action would like between runs
+@export var default_interval:int
+##the max amount of times the action would like to run before wanting to exit a periodic loop
+##and finishing NOTE: set to 0 or less to disable or if it finishs remotly
+@export var default_max_cycles:int = 1
+##The time in milliseconds the action would like before being triggered again
+##Note: this is used of actions triggerer run by input instead of creating new actions
+##and do not apply to actions created on input unless the handler manages it that way
+##also action would need to be able to acess the system time to figure out time passed
+@export var default_cooldown:int
+
+
 ##a state verifcation that could be used to check a state before running or during
 func is_vaild_state(action_state:Action_State)->bool:
 	if (!action_state):
@@ -27,6 +47,12 @@ func is_vaild_state(action_state:Action_State)->bool:
 
 func get_action_state_class()->Object:
 	return Action_State
+	
+func is_on_cooldown(action_state:Action_State)->bool:
+	if (action_state.cooldown > 0):
+		var time_passesd : int = Time.get_ticks_msec() - action_state.ran_time 
+		return time_passesd < action_state.cooldown
+	return false
 
 ##returns a Action_State for this action intstance.
 ##this will also reset some of the state properties
@@ -37,7 +63,13 @@ func setup_state(action_owner:Node, action_target:Node = null,data:Dictionary[St
 	#resetting the canceled flag since it might exist in the data, but canceled should have been
 	#handled before this (so might need to decided on how to hanlde if canceled exists before this)
 	action_state.is_canceled = false
+	action_state.delay = default_delay
+	action_state.interval = default_interval
+	action_state.cooldown = default_cooldown
+	action_state.max_cycles = default_max_cycles
 	_setup(action_state)
+	action_state.creation_time = Time.get_ticks_msec()
+	#NOTE: may or may not need a state signal for ready
 	return action_state
 
 ##run the action. return true if it sucessfuly ran, else return false
@@ -45,22 +77,52 @@ func setup_state(action_owner:Node, action_target:Node = null,data:Dictionary[St
 func run(action_state:Action_State) -> bool:
 	#NOTE: return false for _start or _run only if wanting to 
 	#end in a cancel. return true if end is handled in the functions
-	if (!_start(action_state)):
-		end(action_state,true)
+	if(action_state.is_disposed):
+		#action should not run if disposed #NOTE: may need to add a warning 
+		#since this being trigger either mean a timer being clean up
+		#or something failed to deref it.
 		return false
+	action_state.is_ended = false
+	action_state.is_canceled = false
+	#note: cycles are each run cycles. can extend a sucess cycle for
+	#counting sucesses and then get the diffrence form cycles if need to know
+	#the fail cycles
+	action_state.cycles += 1
+	if (!start(action_state)):
+		end(action_state,true)
+		if (action_state.is_ended):
+			return false
+	
 	if (!_run(action_state)):
 		end(action_state,true)
-		return false
+		if (action_state.is_ended):
+			return false
+	action_state.ran_time = Time.get_ticks_msec()
 	return true
+	
+func start(action_state:Action_State)->bool:
+	if (is_on_cooldown(action_state)):
+		print_debug("action is on cooldown")
+		return false
+	return _start(action_state)
+	
 
 ##runs the action's end logic. Note: this end a stage in the action,
 ##finish will clean up the action
 func end(action_state:Action_State, cancel:bool = false)->void:
 	if (cancel):
 		action_state.is_canceled = true
-	_end(action_state)
+	#flagging as is_ended by default
 	action_state.is_ended = true
-	action_state.ended.emit(action_state)
+	_end(action_state)
+	#allows the _end to flag off is_ended
+	#NOTE: action will auto finish if max cycles is greater than 0 and less then or equal to
+	#cycles so max cycles should be set to 0 or higher than cycles to allow more runs
+	if (action_state.is_ended):
+		action_state.end_time = Time.get_ticks_msec()
+		action_state.ended.emit(action_state)
+		if (action_state.max_cycles > 0 and action_state.cycles >= action_state.max_cycles):
+			finish(action_state)
 
 ##runs the clean up logic base on the action and action state
 ##by default it will call action_state disposed logic which should
@@ -96,7 +158,7 @@ func _run(action_state:Action_State) -> bool:
 	action_state.ran.emit(action_state)
 	#By default it will end on the first run. repeating actions should override this
 	#and call end when the loop ends
-	_end(action_state)
+	end(action_state)
 	return true
 	
 
@@ -104,7 +166,7 @@ func _run(action_state:Action_State) -> bool:
 ##allow handling the end cases. should call finish if the action needs to end 
 ##for good, else do not call it. by default it will finish on end.
 func _end(action_state:Action_State)->void:
-	finish(action_state)
+	pass
 
 
 	
@@ -138,5 +200,7 @@ func on_sub_action_disposed(action_state:Action_State, owning_state:Action_State
 ##This can not be canceled and finish should only be called when the action
 ##is done for good.
 func _finish(action_state:Action_State)->void:
-	pass
+	#by default it will run end if not endded before disposing
+	if(!action_state.is_ended):
+		end(action_state)
 	

@@ -40,6 +40,8 @@ var referred_actions: Array[Action_State]
 ##TODO: provably should log the time it was assign here to caculate how long it been in the array
 var delayed_actions: Array[Action_State]
 
+var periodic_actions: Array[Action_State]
+
 ##list the last action state to be handled
 @export var monitor_last_action: bool = true
 var last_action:Action_State
@@ -74,41 +76,24 @@ static func run_action(state:Action_State, manager:Action_System = Action_System
 	assert(action,"No vaild action.")
 	
 	if(manager):
-		#set up the state and return if failed
-		#also disposing since it assumed to be managed
-		#if (!action.setup(state)):
-		#	state.dispose()
-		#	return false
-		
-		#this is a debug var to see the state of the last action
-		#since active actions should be empty since they should be disposed
-		#right after
+
 		if (manager.monitor_last_action):
 			manager.last_action = state
-		
-		#End early if failded. not sure if disposed should be called
-		#but if a manger is passed, then it should be managed by the manger
-		
-		
-		#NOTE: referred mean that something else managing this and this will only
-		#monitor them for debugging reasons. So do not referred if expectin this 
-		#system to managed when disposed is called or additinal run is called
+
 		if (state.is_referred):
 			state.ended.connect(manager.on_action_end)
 			state.disposed.connect(manager.on_action_disposed)
 			manager.referred_actions.append(state)
 			return action.run(state)
-		elif(state.activation_delay > 0.0):
-			#NOTE TODO: anything that have a timer probably needs to keep a ref to it so it can be paused
-			#this also means that a timer per action might need to be created, though timer groups may
-			#share a timer at the cost of no controll over the action time without also affecting the group
-			state.ended.connect(manager.on_action_end)
-			state.disposed.connect(manager.on_action_disposed)
-			state.delay_timer = manager.get_tree().create_timer(state.activation_delay,false)
-			manager.delayed_actions.append(state)
-			state.delay_timer.timeout.connect(
-				manager.run_delayed_action.bind(state),4
-			)
+		elif (state.delay > 0.0):
+			manager.manage_delay_actions(state)
+			return true
+		elif (state.interval > 0):
+			manager.manage_periodic_action(state)
+			#NOTE: should run it when called and if it need to be started later, 
+			#use a delay since delay is only applied on the first run since it is
+			#called from the action system run, each run after is called directly on the action
+			return state.action.run(state)
 		else:
 			#active actions should monitor all actions if enable so need to be
 			#added about the run so it can log it
@@ -123,6 +108,11 @@ func free_action(action_state:Action_State):
 	#active_actions.erase(action_state)
 	referred_actions.erase(action_state)
 	delayed_actions.erase(action_state)
+	periodic_actions.erase(action_state)
+	if (action_state.interval_timer):
+		action_state.interval_timer.time_left = 0
+	#TODO: also remove the connected afunc for periodics
+	
 	if (action_state.delay_timer):
 		action_state.delay_timer.time_left = 0
 	if (other_actions_disposed_delay > 0 and active_actions.has(action_state)):
@@ -131,6 +121,7 @@ func free_action(action_state:Action_State):
 				active_actions.erase(action_state)
 		,4)
 	
+#may need to remove this. dispose is more importain
 func on_action_end(action_state:Action_State):
 	action_state.ended.disconnect(on_action_end)
 
@@ -140,8 +131,35 @@ func on_action_disposed(action_state:Action_State):
 	#timer instances, though the timers set should be done by this system if managed by it
 	free_action(action_state)
 	if (action_state.delay_timer is SceneTreeTimer):
+		#NOTE: as long as the timer callback is auto cleared, then can null
+		#else need to either store the callable instance or clear all connections
+		#on the timer
 		action_state.delay_timer=null
 	
+func connect_to_action(action_state:Action_State):
+	if (!action_state.ended.is_connected(on_action_end)):
+		action_state.ended.connect(on_action_end)
+	if (!action_state.disposed.is_connected(on_action_disposed)):
+		action_state.disposed.connect(on_action_disposed)
+
+func manage_delay_actions(action_state:Action_State):
+	connect_to_action(action_state)
+	action_state.delay_timer = manager.get_tree().create_timer(action_state.delay*0.001,false)
+	manager.delayed_actions.append(action_state)
+	action_state.delay_timer.timeout.connect(
+		manager.run_delayed_action.bind(action_state),CONNECT_ONE_SHOT
+	)
+
+func manage_periodic_action(action_state:Action_State):
+	if (action_state.is_disposed):
+		#return if disposed since the state is invaild by the time this is called
+		return
+	connect_to_action(action_state)
+	manager.periodic_actions.append(action_state)
+	action_state.interval_timer = manager.get_tree().create_timer(action_state.interval*0.001,false)
+	action_state.interval_timer.timeout.connect(
+		manager.run_periodic_action.bind(action_state),CONNECT_ONE_SHOT
+	)
 
 func manage_other_action(action_state:Action_State):
 	if (action_state.is_disposed):
@@ -149,21 +167,14 @@ func manage_other_action(action_state:Action_State):
 		return
 	if (monitor_other_actions):
 		active_actions.append(action_state)
-		if (!action_state.ended.is_connected(on_action_end)):
-			action_state.ended.connect(on_action_end)
-		if (!action_state.disposed.is_connected(on_action_disposed)):
-			action_state.disposed.connect(on_action_disposed)
+		connect_to_action(action_state)
 	else:
 		manage_action(action_state)
 
 func manage_action(action_state:Action_State):
-	if (!action_state.disposed_on_end):
-		action_state.dispose()
-#todo: this and run should also set up looping actions and any other types.
-#this is just delaying the run code, but anything else that happen after a managed
-#run should also happen here. so disposed need to only be called if this is an one use
-#action (with no auto disposed) when that data is added. may make a manage action function that 
-#dose that
+	#should dispose itself when ready
+	pass
+
 func run_delayed_action(action_state:Action_State):
 	manager.delayed_actions.erase(action_state)
 	#clear the timer. the timer set should be the one this assigned
@@ -171,12 +182,27 @@ func run_delayed_action(action_state:Action_State):
 	if (action_state.delay_timer is SceneTreeTimer):
 		action_state.delay_timer=null
 	if (action_state.is_disposed):
-		return false
-	var sucess = action_state.action.run(action_state)
+		return
 	#NOTE: Before this should match the correct case for dedicated managed type
 	#and then run other if non was handled
-	manage_other_action(action_state)
-	return sucess
+	if (action_state.interval > 0):
+		manager.manage_periodic_action(action_state)
+	else:
+		manage_other_action(action_state)
+		
+	action_state.action.run(action_state)
+
+func run_periodic_action(action_state:Action_State):
+	if (action_state.is_disposed):
+		if (action_state.interval_timer is SceneTreeTimer):
+			action_state.interval_timer=null
+		return
+	action_state.action.run(action_state)
+	if (action_state.interval > 0):
+		action_state.interval_timer = manager.get_tree().create_timer(action_state.interval*0.001,false)
+		action_state.interval_timer.timeout.connect(
+			manager.run_periodic_action.bind(action_state),CONNECT_ONE_SHOT
+		)
 
 func _init() -> void:
 	if (!Action_System.manager):

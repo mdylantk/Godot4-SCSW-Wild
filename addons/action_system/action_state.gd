@@ -72,17 +72,20 @@ var _data :Dictionary[String,Variant]
 #additinal timers may be added to data or an extended state, but that action
 #will decided how they are treated
 var delay_timer:Object
-var loop_timer:Object
+var interval_timer:Object
+#cooldown probably won't have a timer. it can compare the last time between 
+#runs and just fail the action if it in cooldown
+#var cooldown_timer:Object
 
 ##the one that calls the actions. most likly character2d or a container node
-var owner : Node : 
-	set(value):
-		set_data('_owner',value)
-	get:
-		if !is_instance_valid(get_data('_owner', owner)):
-			set_data('_owner',null)
-			return null
-		return get_data('_owner', owner)
+var owner : Node #: 
+#	set(value):
+#		set_data('_owner',value)
+#	get:
+#		if !is_instance_valid(get_data('_owner', owner)):
+#			set_data('_owner',null)
+#			return null
+#		return get_data('_owner', owner)
 
 ##the one the action effects. most likly interaction component or
 ##null. maybe a character2d or some other node 
@@ -103,11 +106,32 @@ var target : Node :
 ##but it might be removed if there an easy exteranl way to get the action ref
 ##The action that is or last used this state..but it be easier to store the action
 ##in the action state and store the state in the action system
-var action : Base_Action : 
-	set(value):
-		set_data('_action',value)
-	get:
-		return get_data('_action',action)
+var action : Base_Action #:
+	#set(value):
+	#	set_data('_action',value)
+	#get:
+	#	return get_data('_action',action)
+
+#NOTE: Addition times may be stored base on the action, but these should be the most
+#common or used
+##This is the miliseconds passed between the engin starting and this state being created
+##Note: this is not useful for saving and is more useful for getting the time passed
+##since creation. #NOTE: may be set during set_up as well as _init. setup usally called
+##before action is used while init will just state the default so it is not 0
+var creation_time : int 
+		
+##This is the miliseconds passed between the engin starting and this state last ran being called
+##defaulting to the system time since it is simple. action can then cacilated the time pass
+##from one or all of the three values
+##NOTE: this will only be set if it ran succesfully or unless _ran set it but return false
+var ran_time : int 
+
+##This is the miliseconds passed between the engin starting and this state last end being called
+##need to subtracted this by creation time to get time pass before end and then subtract bt
+##time passed since ran to get the diffrence from ran and end
+var end_time : int 
+
+
 
 #Note: this may need cleanup. creator of actions should connect to sub action's
 #disposed signal and remove it from sub_actions and either end or dispose itself once it is 
@@ -160,11 +184,23 @@ var is_ended : bool = false
 ##best assume the action will set it and not modify this value
 ##and action should be extended to increase or decrease this base on 
 ##modifies in the state
-var activation_delay: float = 0.0:
-	#set(value):
-	#	_data.set("_activation_delay",value)
+var delay: int = 0:
 	get:
-		return _data.get("_activation_delay", activation_delay)
+		return _data.get("delay", delay)
+		
+var interval: int = 0:
+	get:
+		return _data.get("_interval", interval)
+
+var cooldown: int = 0:
+	get:
+		return _data.get("_cooldown", cooldown)
+		
+var max_cycles: int = 0:
+	get:
+		return _data.get("_max_cycles", max_cycles)
+		
+var cycles: int = 0
 
 
 ##return the raw data dictionary
@@ -210,5 +246,11 @@ func _init(new_owner:Node, new_target:Node = null,data:Dictionary[String,Variant
 	#	for key in data:
 	#		set_meta(key, data[key])
 	owner = new_owner
+	#target might not be needed. even owner should not be need outside of having its lifetime tied to
+	#though target should be in data while owner do not need to be
+	#may keep owner as a way to tell if it own and to force ownership and a way to null actions that
+	#creator or target is no long around to make use of it (while setting owner to action system instance
+	#allow it to stay vaild)
 	target = new_target
+	creation_time = Time.get_ticks_msec()
 	
