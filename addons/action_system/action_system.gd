@@ -97,6 +97,8 @@ static func run_action(state:Action_State, manager:Action_System = Action_System
 		else:
 			#active actions should monitor all actions if enable so need to be
 			#added about the run so it can log it
+			#NOTE:TODO: any instance one time actions may not give much info except
+			#that they been called so this may not be too useful outside of debugging
 			manager.manage_other_action(state)
 			return action.run(state)
 			

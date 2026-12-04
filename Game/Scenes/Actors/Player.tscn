@@ -8,6 +8,7 @@
 [ext_resource type="PackedScene" uid="uid://4fyq70ae6854" path="res://Game/Main_Camera.tscn" id="7_b7ptm"]
 [ext_resource type="Script" uid="uid://bgqgcg12is206" path="res://addons/game_base/brains/brain.gd" id="8_uks6s"]
 [ext_resource type="Resource" uid="uid://coptu6xuweq38" path="res://Game/Controllers/Player_Controller.tres" id="9_dfeth"]
+[ext_resource type="Shader" uid="uid://ce27rrwp4sf4o" path="res://Game/Assets/grid_shader.gdshader" id="9_fxka5"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_g4v7s"]
 radius = 2.0
@@ -163,6 +164,12 @@ region = Rect2(32, 0, 16, 16)
 [sub_resource type="CircleShape2D" id="CircleShape2D_syxs1"]
 radius = 6.0827627
 
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_5br2c"]
+shader = ExtResource("9_fxka5")
+shader_parameter/grid_size = Vector2(16, 16)
+shader_parameter/line_width_px = 1.0
+shader_parameter/line_color = Color(0.7373294, 0.7373294, 0.7373294, 0.05)
+
 [node name="Player" type="Node2D" unique_id=395318402 node_paths=PackedStringArray("body") groups=["Player_Pawns"]]
 script = ExtResource("1_07gio")
 player_state = ExtResource("2_ubr6l")
@@ -234,3 +241,17 @@ texture = SubResource("AtlasTexture_21snw")
 [node name="CollisionShape2D" type="CollisionShape2D" parent="TopCollsion" unique_id=1643475463]
 shape = SubResource("CircleShape2D_syxs1")
 one_way_collision = true
+
+[node name="GridView" type="ColorRect" parent="." unique_id=1390641954]
+texture_filter = 1
+material = SubResource("ShaderMaterial_5br2c")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -400.0
+offset_top = -300.0
+offset_right = 400.0
+offset_bottom = 300.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0, 0, 0, 0)

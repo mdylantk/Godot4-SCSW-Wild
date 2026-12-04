@@ -57,8 +57,8 @@ func is_on_cooldown(action_state:Action_State)->bool:
 ##returns a Action_State for this action intstance.
 ##this will also reset some of the state properties
 ##NOTE: data may be the data of an existing state. 
-func setup_state(action_owner:Node, action_target:Node = null,data:Dictionary[String,Variant]={}) -> Action_State:
-	var action_state:Action_State = get_action_state_class().new(action_owner,action_target,data)
+func setup_state(owning_state:Action_State = null) -> Action_State:
+	var action_state:Action_State = get_action_state_class().new(owning_state)
 	action_state.action = self
 	#resetting the canceled flag since it might exist in the data, but canceled should have been
 	#handled before this (so might need to decided on how to hanlde if canceled exists before this)
@@ -176,7 +176,7 @@ func _sub_action_ready(action_state:Action_State, owning_state:Action_State)->vo
 	pass
 ##run an addition action
 func run_sub_action(action:Base_Action, owning_state:Action_State):
-	var new_state : Action_State = action.setup_state(owning_state.owner,owning_state.target,owning_state._data)
+	var new_state : Action_State = action.setup_state(owning_state)
 	_sub_action_ready(new_state,owning_state)
 	owning_state.sub_actions.append(new_state)
 	#NOTE: need to connect before run so instance actions get clean up

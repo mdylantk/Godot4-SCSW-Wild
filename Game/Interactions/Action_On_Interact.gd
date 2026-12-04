@@ -14,7 +14,10 @@ func on_action_end(action_state:Action_State):
 func _run():
 	if action != null:
 		#var action_state = Action_State.new(interactor,interactee)
-		var action_state = action.setup_state(interactor,interactee)
+		var action_state = action.setup_state()
+		action_state.owner = interactor
+		action_state.target = interactee
+		action_state.targets.append(interactee)
 		#TODO: decide if action need to be stored
 		data[KEY_ACTION] = action
 		data[KEY_ACTION_STATE] = action_state

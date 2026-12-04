@@ -77,27 +77,25 @@ var interval_timer:Object
 #runs and just fail the action if it in cooldown
 #var cooldown_timer:Object
 
-##the one that calls the actions. most likly character2d or a container node
-var owner : Node #: 
-#	set(value):
-#		set_data('_owner',value)
-#	get:
-#		if !is_instance_valid(get_data('_owner', owner)):
-#			set_data('_owner',null)
-#			return null
-#		return get_data('_owner', owner)
+#Note: owner will be the trigger and if the trigger is not the correct type, 
+#then target self actions would fail
+##the one that calls the actions and is consider the self target
+var owner : Object #: 
 
+
+#TODO: need to try to use targets instead
 ##the one the action effects. most likly interaction component or
 ##null. maybe a character2d or some other node 
-var target : Node : 
-	set(value):
-		set_data('_target',value)
-	get:
-		if !is_instance_valid(get_data('_target', target)):
-			set_data('_target',null)
-			return null
-		return get_data('_target', target)
+var target : Object
 
+
+#NOTE: targets may be an array of dictionaries containing a target node or object
+#and data on the type of target it is. aka is an event data on them
+#so checkers need to check the type and extract target if it a dictionary
+#else it be an object. 
+#NOTE: maybe it should be an array of object and the event can be inside data
+#using the enemy as a key
+var targets : Array[Object] 
 
 #NOTE: the action state might not be used for extended action
 #other systems would keep track of the action.
@@ -233,24 +231,36 @@ func dispose():
 	for action_state in sub_actions:
 		action_state.end(true)
 		action_state.dispose()
+	#wipe the state. dispose should free this. end should be used to state the end of a cycle
+	#or stage in an action
+	#note: the last step may be commented out for debugging disposed actions
+	owner = null
+	target = null
+	targets.clear()
+	sub_actions.clear()
+	_data.clear()
 		
-
-func _init(new_owner:Node, new_target:Node = null,data:Dictionary[String,Variant]={}) -> void:
+#NOTE: will just take a optional action state. data can be added afterwards
+func _init(owning_state:Action_State = null) -> void:
 	#NOTE: data is to allow setting dynamic varibles eaier and to bulk copy properties
 	#from a state to a new state. currently the full state lives in _data
 	#this may change to some properties later that should not need to be saved or
 	#transfered
-	_data = data.duplicate()
+	if (owning_state):
+		_data = owning_state._data.duplicate()
+		owner = owning_state.owner
+		target = owning_state.target
+		targets.assign(owning_state.targets)
 	#TODO: Remove setting object meta 
 	#if !data.is_empty():
 	#	for key in data:
 	#		set_meta(key, data[key])
-	owner = new_owner
+	#owner = new_owner
 	#target might not be needed. even owner should not be need outside of having its lifetime tied to
 	#though target should be in data while owner do not need to be
 	#may keep owner as a way to tell if it own and to force ownership and a way to null actions that
 	#creator or target is no long around to make use of it (while setting owner to action system instance
 	#allow it to stay vaild)
-	target = new_target
+	#target = new_target
 	creation_time = Time.get_ticks_msec()
 	
