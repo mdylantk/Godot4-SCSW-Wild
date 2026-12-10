@@ -40,7 +40,7 @@ var _data : Dictionary[String,Variant] = {
 #in player_state._data._collections. They could modfiy their own version
 #and player state could convert to save safe, but most cases the save safe
 #format should be good enough to use as is unless it depends heavily on objects9
-var fish_log : Fish_Log = Fish_Log.new()
+@export var fish_log : Fish_Log = Fish_Log.new()
 
 #items will be player owned inventory
 #cargo will be specail items owned by the player
@@ -124,19 +124,23 @@ func _on_var_changed(id:String, new_var: String, old_var:String)->void:
 func has_vector(id:String)->bool:
 	return _data['_vectors'].has(id)
 
-func get_vector(id:String, type : int = 0, as_int : bool = false)->Variant:
-	return array_to_vector(_data['_vectors'].get(id,[]),type, as_int)
+func get_vector(id:String, default: Variant = null)->Variant:
+	var vector: Variant = _data['_vectors'].get(id,null)
+	if (!vector):
+		return default
+	return JSON.to_native(vector)
+	#return array_to_vector(_data['_vectors'].get(id,[]),type, as_int)
 
 func set_vector(id:String, vector:Variant)->void:
-	var old_vector : Array = _data['_vectors'].get(id,[])
-	var new_vector : Array = vector_to_array(vector)
-	_data['_vectors'].set(id,vector_to_array(vector))
-	if old_vector != new_vector:
+	var old_vector : Variant = _data['_vectors'].get(id,null)
+	var new_vector : Variant =  JSON.from_native(vector)
+	_data['_vectors'].set(id,new_vector)
+	if !typeof(old_vector) or old_vector != new_vector:
 		_on_vector_changed(id,vector,new_vector,old_vector)
 		vector_changed.emit(id,vector)
 		value_changed.emit("_vectors."+id,new_vector,old_vector)
 
-func _on_vector_changed(id:String,vector_variant:Variant, new_vector:Array,old_vector:Array)->void:
+func _on_vector_changed(id:String,vector_variant:Variant, new_vector:Variant,old_vector:Variant)->void:
 	pass
 	
 
@@ -223,7 +227,10 @@ func get_save_data()->Dictionary[String,Variant]:
 #TODO: make sure a new game case is handled so the defaults are correctly applied
 func load_data(new_data:Dictionary[String,Variant]={})->void:
 	super(new_data)
-	_data = new_data
+	if (new_data.has(VERSION_KEY)):
+		_data = new_data
+	else:
+		push_warning("state data was loaded without a version. Not loading some data")
 	#erasing metadata since it should be set as resoirce meta after super is called
 	#and there no need to keep two copies.
 	_data.erase("_metadata")

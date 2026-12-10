@@ -59,13 +59,17 @@ func update_info(item:Item)->void:
 	#NOTE: meta display is mostly for debugging. some meta would need to
 	#be displayed or used to replace existing info, but for now
 	#this will display as much meta that will fit
+	
+	if true: #TODO: Check if fish item type when such is created
+		var fish_entry = player_state.fish_log.get_fish_entry(item.type_uid)
+		%Meta.add_item(str('total caught: ',fish_entry.get(Fish_Log.COLLECTION_TYPE.keys()[0],0)))
+		%Meta.add_item(str('total delvivered: ',fish_entry.get(Fish_Log.COLLECTION_TYPE.keys()[1],0)))
+		%Meta.add_item(str('min_weight: %.3f' %player_state.fish_log.get_fish_min_weight(fish_entry)))
+		%Meta.add_item(str('max_weight: %.3f' % player_state.fish_log.get_fish_max_weight(fish_entry)))
+	%Meta.add_item("<Metadata>")
 	for key in item.metadata.keys():
 		%Meta.add_item(str(key,': ', item.metadata[key]))
 	%Meta.visible = true
-	if true: #TODO: Check if fish item type when such is created
-		var log = player_state.fish_log.get_log_of_fish(item.type_uid)
-		%Meta.add_item(str('total caught: ',log.get(Fish_Log.COLLECTION_TYPE.keys()[0],0)))
-		%Meta.add_item(str('total delvivered: ',log.get(Fish_Log.COLLECTION_TYPE.keys()[1],0)))
 	
 func clear_info()->void:
 	%Name.text = ''

@@ -40,9 +40,9 @@ func set_up_player(player_ref:Node = null) -> void:
 		match world_state.transfer_type :
 			World_State.TRANSFER_TYPE.LOAD:
 				if (player_state.has_vector('pawn_position')):
-					player_ref.global_position = player_state.get_vector('pawn_position',2,false)
+					player_ref.global_position = player_state.get_vector('pawn_position',Vector2())
 				if (player_state.has_vector('pawn_facing')):
-					player_ref.facing_direction = player_state.get_vector('pawn_facing',2,false)
+					player_ref.facing_direction = player_state.get_vector('pawn_facing',Vector2())
 			World_State.TRANSFER_TYPE.EXIT:
 				
 				if player_state.exit_data.override_entry_position:

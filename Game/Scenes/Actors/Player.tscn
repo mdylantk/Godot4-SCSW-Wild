@@ -11,7 +11,7 @@
 [ext_resource type="Shader" uid="uid://ce27rrwp4sf4o" path="res://Game/Assets/grid_shader.gdshader" id="9_fxka5"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_g4v7s"]
-radius = 2.0
+radius = 4.0
 
 [sub_resource type="Animation" id="Animation_5br2c"]
 length = 0.001
@@ -168,7 +168,7 @@ radius = 6.0827627
 shader = ExtResource("9_fxka5")
 shader_parameter/grid_size = Vector2(16, 16)
 shader_parameter/line_width_px = 1.0
-shader_parameter/line_color = Color(0.7373294, 0.7373294, 0.7373294, 0.05)
+shader_parameter/line_color = Color(0.4977886, 0.4977886, 0.4977886, 0.1)
 
 [node name="Player" type="Node2D" unique_id=395318402 node_paths=PackedStringArray("body") groups=["Player_Pawns"]]
 script = ExtResource("1_07gio")
@@ -186,7 +186,7 @@ collision_mask = 435
 motion_mode = 1
 
 [node name="Collsion" type="CollisionShape2D" parent="CharacterBody2D" unique_id=1930655629]
-position = Vector2(0, 4)
+position = Vector2(0, 2)
 shape = SubResource("CircleShape2D_g4v7s")
 
 [node name="AnimationPlayer" type="AnimationPlayer" parent="CharacterBody2D" unique_id=244854522]
@@ -248,10 +248,10 @@ material = SubResource("ShaderMaterial_5br2c")
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = -400.0
-offset_top = -300.0
-offset_right = 400.0
-offset_bottom = 300.0
+offset_left = -409.0
+offset_top = -303.0
+offset_right = 391.0
+offset_bottom = 297.0
 grow_horizontal = 2
 grow_vertical = 2
 color = Color(0, 0, 0, 0)

@@ -20,6 +20,11 @@ func set_language(index:int = -1) -> String:
 		TranslationServer.set_locale(language_keys[index])
 		return language_keys[index]
 	return ""
+	
+#NOTE: could change config file to config or settings and use it as the dynamic data
+#but it be better to use the state way of get/set or decalre each case
+#so another file type could be used as config
+	
 
 #TODO NOTE: figure out how to handle client state. it not handling stuff like regular state is
 #it dose not need to store a config file and could be updated as itself

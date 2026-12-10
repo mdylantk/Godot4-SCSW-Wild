@@ -19,10 +19,14 @@ var state_key:String = "player"
 func connect_to_state(old_state = null):
 	print_debug("MEOW HANDLING STATE", state)
 	if old_state :
-		state.score_changed.disconnect(on_score_changed)
+		#state.score_changed.disconnect(on_score_changed)
+		state.fish_log.score_changed.disconnect(set_common_score)
+		state.fish_log.rare_score_changed.disconnect(set_rare_score)
 		state.loaded.disconnect(on_state_loaded)
 	if state :
-		state.score_changed.connect(on_score_changed)
+		#state.score_changed.connect(on_score_changed)
+		state.fish_log.score_changed.connect(set_common_score)
+		state.fish_log.rare_score_changed.connect(set_rare_score)
 		state.loaded.connect(on_state_loaded)
 		update_score()
 			
@@ -46,10 +50,12 @@ func set_score(label:Label, id:String, score:int):
 
 #NOTE: old display logic. the score system itself a bit static. may need a leaderboard like system
 func update_score():
-	var common_fish_count : int = state.get_score("common_fish_caught")
-	var rare_fish_count : int = state.get_score("rare_fish_caught")
-	set_common_score(common_fish_count)
-	set_rare_score(rare_fish_count)
+	#var common_fish_count : int = state.get_score("common_fish_caught")
+	#var rare_fish_count : int = state.get_score("rare_fish_caught")
+	#set_common_score(common_fish_count)
+	#set_rare_score(rare_fish_count)
+	set_common_score(state.fish_log.score)
+	set_rare_score(state.fish_log.rare_score)
 
 func on_state_loaded()->void:
 	print_debug("MEOW LOADED WAS CALLED")

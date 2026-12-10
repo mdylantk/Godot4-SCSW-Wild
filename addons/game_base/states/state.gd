@@ -10,12 +10,17 @@ signal saving()
 ##called when data is finished being loaded.
 signal loaded()
 
+const VERSION_KEY:String = "_version"
+
 ##state if the state is used as a template and should be cloned when assigned
 @export var template_state:bool = false
 
 ##the metadata to set on load or reset. metadata is used to store data 
 ##for generic states, but extended states should provided named and typed feilds
 @export var default_metadata:Dictionary[String,Variant] = {}
+
+##The version of the state to be logged when the state is saved
+@export var version:int
 
 #TODO: states should have a flag to state if they are shared(default) or a template(duplicated on set)
 #also maybe add a setter and getter for all states and a notify system for them
@@ -32,64 +37,9 @@ static func get_default_instance()-> State:
 	return null
 	
 ##Return true if the passed value is a float or int
+##NOTE: may remove this and add the checks directly as needed
 static func is_number(value:Variant)->bool:
 	return typeof(value) == TYPE_FLOAT || typeof(value) == TYPE_INT
-##Atempts to convert the pass array into a vector. Type represent the desire vector
-##where 0 or less will use the array size to guess it and 5 and above will return
-##the vector as a shallow copy. 1 will return it as a float or int base on the as_int
-##flag. as_int is used to consider if it a vectori or not. type 2 = Vector2,
-##type 3 = Vector3, type 4 = Vector4
-static func array_to_vector(vector_array:Array, type:int = 0, as_int:bool = false)->Variant:
-	var array = vector_array.duplicate()
-	if !array.is_empty():
-		if type <= 0:
-			type = array.size()
-		#make sure the array is the proper size for the next steps
-		#and replace all nulls with 0 for all cases of vector conversions
-		if array.size() < type:
-			for i in range(array.size()):
-				if array[i] == null:
-					if as_int:
-						array[i] = 0
-					else:
-						array[i] = 0.0
-		if type == 0:
-			return []
-		elif type == 1:
-			if as_int:
-				return float(array[0])
-			return int(array[0])
-		elif type == 2:
-			if as_int:
-				return Vector2i(array[0], array[1])
-			return Vector2(array[0], array[1])
-		elif type == 3:
-			if as_int:
-				return Vector3i(array[0], array[1],array[2])
-			return Vector3(array[0], array[1], array[2])
-		elif type == 4:
-			if as_int:
-				return Vector4i(array[0], array[1], array[2], array[3])
-			return Vector4(array[0], array[1], array[2], array[3])
-		else:
-			return array
-	return []
-	
-##Attemps to convert the vector into an array. It supports non-packed
-##vector types, int, float, and array(will return a shallow copy).
-static func vector_to_array(vector:Variant)->Array:
-	if typeof(vector) == TYPE_VECTOR2 || typeof(vector) == TYPE_VECTOR2I:
-		return [vector.x, vector.y]
-	if typeof(vector) == TYPE_VECTOR3 || typeof(vector) == TYPE_VECTOR3I:
-		return [vector.x, vector.y,vector.z]
-	if typeof(vector) == TYPE_VECTOR4 || typeof(vector) == TYPE_VECTOR4I:
-		return [vector.x, vector.y, vector.z, vector.w]
-	if typeof(vector) == TYPE_ARRAY:
-		#NOTE: this do not check the type
-		return vector.duplicate()
-	if is_number(vector):
-		return [vector]
-	return []
 
 ##this will set an id in metadata while also notifing it was changed
 func set_data(key: String, value: Variant) -> void:
@@ -136,6 +86,7 @@ func _reset_state() -> void:
 func get_save_data()->Dictionary[String,Variant]:
 	saving.emit()
 	var save_data : Dictionary[String,Variant] = {"_metadata":get_metadata()}
+	save_data.set(VERSION_KEY,version)
 	return save_data
 
 func load_data(new_data:Dictionary[String,Variant]={})->void:

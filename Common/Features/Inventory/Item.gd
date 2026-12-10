@@ -80,6 +80,9 @@ signal metadata_changed(item:Item, key:String)
 #may need a var to hold the loaded values and a system to load and update it
 #such cases also could use an array of a uid number and a data dictionary
 #or can be only an array if the structure is finalized
+#NOTE: it a bit odd calling it metadata while state calls their _data
+#maybe use a simialr style and use getters as well as the setter 
+#since probably will cast to a child item for type checking
 @export var metadata : Dictionary[String,Variant]:
 	set(value):
 		#NOTE: this metadata is for editor setting

@@ -263,7 +263,8 @@ func process_catch(fish_data:Dictionary):
 				)
 			player_state.fish_log.add_fish_to_log(
 				new_fish_item.type_uid,
-				new_fish_item.amount
+				new_fish_item.amount,
+				new_fish_item.metadata.get('size')
 			)
 		else:
 			print_debug('Picked fish is not an item type')
@@ -275,9 +276,11 @@ func process_catch(fish_data:Dictionary):
 		if fish_data["pick_fish_data"]["rarity"] < 3:
 			var total_fish_caught = player_state.get_score("common_fish_caught")
 			player_state.set_score("common_fish_caught",total_fish_caught + 1)
+			player_state.fish_log.score += 1
 		else:
 			var total_rare_fish_caught = player_state.get_score("rare_fish_caught")
 			player_state.set_score("rare_fish_caught",total_rare_fish_caught + 1)
+			player_state.fish_log.rare_score += 1
 	
 			
 func catch_fish(coords:Vector2i):

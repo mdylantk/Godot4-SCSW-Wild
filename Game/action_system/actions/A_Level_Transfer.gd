@@ -47,7 +47,7 @@ func _run(action_state:Action_State) -> bool:
 		player_state.exit_data.entry_position = spawn_location
 		if spawn_point_id != '':
 			if (player_state.has_vector(spawn_point_id+"_location")):
-				player_state.exit_data.entry_position = player_state.get_vector(spawn_point_id+"_location",2,false)
+				player_state.exit_data.entry_position = player_state.get_vector(spawn_point_id+"_location",Vector2())
 		player_state.exit_data.entry_offset = spawn_offset
 	else:
 		print_debug('owner is not a node2d')

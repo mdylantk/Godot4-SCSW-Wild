@@ -49,7 +49,29 @@ signal end_game()
 @warning_ignore("unused_signal")
 signal ui_focus_changed(in_focus:bool)
 
+#NOTE: maybe change to input mode changed and it be base on a flag
+#which by default is either touch_enable on or off, but can be expanded
+#then can have profiles that are either dictionaries or objects ot arrays
+#that holds some more states. could also have input mode as an int state
+#and use the value as an array look up. cahn then get default mouse visabilty
+#base on the input mode state
 signal touch_enable()
+
+signal input_mode_changed()
+
+#currently using the names defined below, but if it replace it, then
+#maybe expand it better. old way allow for them to change. still could be done
+#but should allow profiles for each case. maybe mouse mode chages to 
+#input mode if there end uo being more properties for each profile
+enum MOUSE_MODE {DEFAULT,UNFOCUS,FOCUS}
+#may end up using an array of int instead of declaring each of them
+#then could expand on it for each use case
+var mouse_mode: Array[int] = [
+	Input.MOUSE_MODE_VISIBLE,
+	Input.MOUSE_MODE_HIDDEN,
+	Input.MOUSE_MODE_VISIBLE
+]
+
 
 var is_touch_enable : bool :
 	set(value):
