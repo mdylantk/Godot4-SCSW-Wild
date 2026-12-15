@@ -139,7 +139,7 @@ func load_data(
 func save_settings():
 	#just here since this trigger the save event
 	#which may be needed
-	client_state.fetch_save_data()
+	#client_state.fetch_save_data()
 	save_data(client_state.config_file,"settings",default_path,false)
 	
 

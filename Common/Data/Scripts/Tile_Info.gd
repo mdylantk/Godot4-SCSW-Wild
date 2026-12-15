@@ -1,10 +1,16 @@
+##this defines infomation about a tile in a tileset. these tiles are used for
+##generation or advance features which uses tile_info to look them up
 class_name Tile_Info extends Resource
 
 @export var name: String = "Tile"
+##this is to verify if the set being modified is vaild
+@export var source_tile_set: TileSet
 @export var source_id: int = -1
 @export var atlas_coords:Vector2i = Vector2i(-1, -1)
 #below is for tiles that are diffrent around the edges
 #(ideally to be used with transparent edges)
+#NOTE: should keep the comment out array as long as the format is used
+#since it the correct remap for that format
 @export var connection:Array[int] #= [
 	#0, 0, 20, 20, 0, 0, 20, 20, 1, 1, 16, 16, 1, 1, 21, 21, 0, 0, 20, 20, 0,
 	 #0, 20, 20, 1, 1, 16, 16, 1, 1, 21, 21, 4, 4, 12, 12, 4, 4, 12, 12, 8, 8,
@@ -19,12 +25,9 @@ class_name Tile_Info extends Resource
 	 #22, 3, 3, 17, 23, 3, 3, 17, 23, 2, 2, 18, 34, 2, 2, 35, 22, 7, 7, 33, 15,
 	 #7, 7, 33, 15, 26, 26, 38, 42, 26, 26, 45, 28, 7, 7, 33, 15, 7, 7, 33, 15,
 	 #6, 6, 40, 36, 6, 6, 37, 14]
-##An id to represent the layer this tile will be place in
-##-1 means layer dose not matter. The id depends on the generator, but
-##usally the higher the id, the latter it is rendered
-##so ground may be id of 0, grass 1, trees 2, and objects 3
-##but it is up to the generator to repect this value
-##NOTE: could also get the z from the tile set instead, but this is cleaner
-##and wont mess up rendering
-@export var layer_id: int = -1
+##NOTE:this will depend on the tilemap/tilemap handler. if it is an int, it will
+##attempt to look up by the index, else it will try to look up base on its name
+##or some override id approch
+@export var layer_id: Variant
+#todo: decide if this need to be an array or removed
 @export var alternative_tile: int = 0

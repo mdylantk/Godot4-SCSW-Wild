@@ -199,7 +199,7 @@ position = Vector2(296, 424)
 [node name="Old_Man_House" parent="." unique_id=148960957 instance=ExtResource("9_eva78")]
 position = Vector2(584, 232)
 
-[node name="Sprite2D" parent="Old_Man_House" index="1"]
+[node name="Sprite2D" parent="Old_Man_House" index="1" unique_id=1944461645]
 texture = SubResource("AtlasTexture_qphu2")
 
 [node name="Interact_Component" parent="Old_Man_House" unique_id=1838589116 instance=ExtResource("5_80pv0")]

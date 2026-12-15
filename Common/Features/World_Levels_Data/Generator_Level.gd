@@ -140,15 +140,20 @@ func get_static_map(location:Vector2)->Node:
 	#TODO: need to see if a random static chunk is picked
 	return null
 
+#TODO: the tilemap handler probably could own all this generator logic
+#and this just need to redirect the signals as needed
+#NOTE: enities/node2d spawn by the tilemap_handler probably should be managed by it
+#or the extended one need a signal for stating a enity need to spawn or to return 
+#the spawn enity.
 func is_region_ready(coords:Vector2i) -> bool:
 	if loaded_regions.has(coords):
 		var region : Tilemap_Handler = loaded_regions[coords] as Tilemap_Handler
 		if region:
-			return region.is_ready
+			return region.map_is_loaded
 	if static_regions.has(coords):
 		var region : Node = static_regions[coords]
 		if (region as Tilemap_Handler):
-			return region.is_ready
+			return region.map_is_loaded
 		else:
 			return region.get_meta("is_ready",false) 
 		return dose_region_exist(coords)

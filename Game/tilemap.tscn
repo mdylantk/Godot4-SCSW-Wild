@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://53km2j4y4xjr"]
+
+[ext_resource type="Script" uid="uid://cift86pjdpjoy" path="res://Common/Data/Scripts/Tilemap_Handler.gd" id="1_516a6"]
+
+[node name="Tilemap" type="Node2D" unique_id=262973374]
+script = ExtResource("1_516a6")

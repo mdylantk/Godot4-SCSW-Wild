@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="Client_State" load_steps=2 format=3 uid="uid://bnvrjjacwa30l"]
+[gd_resource type="Resource" script_class="Client_State" format=3 uid="uid://bnvrjjacwa30l"]
 
 [ext_resource type="Script" uid="uid://dv88gki1p2s4t" path="res://Game/States/Client_State.gd" id="1_wpmnv"]
 

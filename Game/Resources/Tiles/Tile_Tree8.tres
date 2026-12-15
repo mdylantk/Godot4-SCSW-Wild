@@ -1,9 +1,12 @@
 [gd_resource type="Resource" script_class="Tile_Info" format=3 uid="uid://bd2y6upygghvg"]
 
 [ext_resource type="Script" uid="uid://df2p05the2ipl" path="res://Common/Data/Scripts/Tile_Info.gd" id="1_7r5a6"]
+[ext_resource type="TileSet" uid="uid://digeb0qjjwxn0" path="res://Game/Assets/low_Bit_Tileset.tres" id="2_s0c6l"]
 
 [resource]
 script = ExtResource("1_7r5a6")
 name = "Tree8"
+source_tile_set = ExtResource("2_s0c6l")
 source_id = 2
 atlas_coords = Vector2i(9, 17)
+layer_id = "foliage"

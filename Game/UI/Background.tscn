@@ -1,4 +1,4 @@
-[gd_scene load_steps=5 format=3 uid="uid://wqfpqmmkbg0n"]
+[gd_scene format=3 uid="uid://wqfpqmmkbg0n"]
 
 [ext_resource type="Shader" uid="uid://dnkk3vkbjg8nk" path="res://Game/Assets/Simple_Noise_Shader.gdshader" id="1_4dk0i"]
 
@@ -7,8 +7,8 @@ fractal_type = 0
 
 [sub_resource type="NoiseTexture2D" id="NoiseTexture2D_e7kml"]
 generate_mipmaps = false
-seamless = true
 noise = SubResource("FastNoiseLite_0v6uw")
+seamless = true
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_7qlwo"]
 shader = ExtResource("1_4dk0i")
@@ -20,7 +20,7 @@ shader_parameter/use_world_uv = false
 shader_parameter/uv_offset = Vector2(0, 0)
 shader_parameter/uv_scale = Vector2(1, 1)
 
-[node name="Background" type="ColorRect"]
+[node name="Background" type="ColorRect" unique_id=291438779]
 z_index = -50
 material = SubResource("ShaderMaterial_7qlwo")
 offset_right = 512.0

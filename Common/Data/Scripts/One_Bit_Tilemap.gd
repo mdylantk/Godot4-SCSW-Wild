@@ -1,6 +1,21 @@
 #TODO: rename this something to do with generated tilemap
 #also maybe should rethink the generator? or make sure it used as data and caculator
 #and not expecting a timer (or let owner handler how much an action is called)
+
+#TODO: have generator handle an array of tileMapLayer that this manage and have it use the 
+#static func for getting a layer id or copy the logic
+#have the generator use the layer id to add to the correct layer and maybe add block layer id
+#to the tile info or in the generatot so it can ignore placing things if that layer tile contains a tile
+#this is more for when placing folige or props on a tile and may also need an allowed field and a
+#require feild
+#the use case can vary quite a lot. there can even be variation for tiles of place above a tile
+#such a paths having a bridge variation if generated over water
+#NOTE: such advance generation is for the future or not at all, just possibilies to think about
+
+#NOTE: the default tilemap will list the types of layers that may exist in their render order
+#depending on generation, only some will be needed and it might remove the extra in a future date
+#things like water and foliage will be used and maybe an object one
+
 class_name One_Bit_Tilemap extends Tilemap_Handler
 signal on_chunk_ready(pos)
 
@@ -13,7 +28,12 @@ signal on_chunk_ready(pos)
 ##may even pass the tile layers plus some metadata to the generator so it do more of the work
 #@export var foilage_layer : TileMapLayer
 ##assign tile layers to be checked or managed by this node
-@export var tile_layers : Array[TileMapLayer]
+@export var tile_layers : Array[TileMapLayer] :
+	set(value):
+		tile_layers = value
+		_layers = value
+	get():
+		return _layers
 ##since there may be a few tile layers4r
 @export var default_tile_size : Vector2i = Vector2i(16,16)
 ##masks that are applied to certain generators that may need smoothing within this map. 
@@ -31,8 +51,10 @@ signal on_chunk_ready(pos)
 
 var processing_step: int = 0
 
-func _ready():
+func load_map()->void:
 	call_deferred("generate")
+#func _ready():
+#	call_deferred("generate")
 		
 		
 @export var region_size : int = 8
@@ -59,7 +81,7 @@ func get_tile_size(flag:int=0)->Vector2i:
 	return default_tile_size
 
 func generate()->void:
-	is_ready = false
+	map_is_loaded = false
 	var data : Tile_Info
 	var coord : Vector2i
 	var global_coord : Vector2i
@@ -128,4 +150,4 @@ func generate()->void:
 			else:
 				return
 			await get_tree().process_frame
-	is_ready = true
+	map_is_loaded = true

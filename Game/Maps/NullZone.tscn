@@ -6,11 +6,10 @@
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_k4uua"]
 size = Vector2(528, 528)
 
-[node name="NullZone" type="Node2D" unique_id=180501453 node_paths=PackedStringArray("foilage_layer", "tile_layers")]
+[node name="NullZone" type="Node2D" unique_id=180501453 node_paths=PackedStringArray("tile_layers")]
 visible = false
 y_sort_enabled = true
 script = ExtResource("2_rj0p0")
-foilage_layer = NodePath("Layer0")
 tile_layers = [NodePath("Layer0")]
 
 [node name="Layer0" type="TileMapLayer" parent="." unique_id=1496704593]

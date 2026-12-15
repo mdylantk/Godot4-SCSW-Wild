@@ -4,5 +4,4 @@
 
 [resource]
 script = ExtResource("1_v7bu1")
-enable_jump = true
 metadata/_custom_type_script = "uid://d2uxe4dbfwttl"

@@ -4,5 +4,4 @@
 
 [resource]
 script = ExtResource("1_wsiev")
-always_on_floor = true
 metadata/_custom_type_script = "uid://d2uxe4dbfwttl"

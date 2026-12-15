@@ -14,10 +14,10 @@ void vertex() {
 }
 
 void fragment() {
-    vec2 coords = position / grid_size;
-    vec2 grid = abs(fract(coords - 0.5) - 0.5);
-    float line = min(grid.x / fwidth(coords.x), grid.y / fwidth(coords.y));
-    float line_mix_value = round(1.0 - smoothstep(1.0, line_width_px, line));
+	vec2 coords = position / grid_size;
+	vec2 grid = abs(fract(coords - 0.5) - 0.5);
+	float line = min(grid.x / fwidth(coords.x), grid.y / fwidth(coords.y));
+	float line_mix_value = round(1.0 - smoothstep(1.0, line_width_px, line));
 	COLOR = mix(COLOR, line_color, line_mix_value); 
-    
+	
 }
