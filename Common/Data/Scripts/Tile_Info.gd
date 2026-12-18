@@ -29,5 +29,5 @@ class_name Tile_Info extends Resource
 ##attempt to look up by the index, else it will try to look up base on its name
 ##or some override id approch
 @export var layer_id: Variant
-#todo: decide if this need to be an array or removed
+#NOTE: this is needed for set tile. could ignore it for certain cases or leave it at 0
 @export var alternative_tile: int = 0

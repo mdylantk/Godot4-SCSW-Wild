@@ -4,15 +4,29 @@
 [ext_resource type="Script" uid="uid://c3vqnafptavcg" path="res://Common/Data/Scripts/One_Bit_Tilemap.gd" id="2_utny7"]
 [ext_resource type="PackedScene" uid="uid://dghoogotf0r7u" path="res://Game/Scenes/Actors/Fish.tscn" id="3_nj0n0"]
 
-[node name="Pond_0" type="Node2D" unique_id=877548469 node_paths=PackedStringArray("tile_layers")]
+[node name="Pond_0" type="Node2D" unique_id=877548469]
 y_sort_enabled = true
 script = ExtResource("2_utny7")
-tile_layers = [NodePath("Layer1")]
 
-[node name="Layer1" type="TileMapLayer" parent="." unique_id=806759492]
+[node name="ground" type="TileMapLayer" parent="." unique_id=372638467]
+y_sort_enabled = true
+texture_filter = 1
+tile_set = ExtResource("1_h72fp")
+
+[node name="water" type="TileMapLayer" parent="." unique_id=806759492]
 y_sort_enabled = true
 use_parent_material = true
 tile_map_data = PackedByteArray("AAATAA8AAQAFAAAAAAATABAAAQAFAAEAAAATABEAAQAFAAEAAAAUAA8AAQAGAAAAAAAUABAAAQAGAAEAAAAUABEAAQAGAAEAAAAUABIAAQAGAAEAAAAVAA8AAQAHAAAAAAAVABAAAQAHAAEAAAAVABEAAQAHAAEAAAAVABIAAQAEAAQAAAAWABIAAQAHAAAAAAAWABMAAQAHAAEAAAAWABQAAQAHAAEAAAATABIAAQAFAAEAAAATABMAAQAFAAIAAAAUABMAAQAFAAMAAAAUABQAAQAFAAEAAAAUABUAAQAFAAEAAAAUABYAAQAFAAIAAAAVABMAAQAGAAEAAAAVABQAAQAGAAEAAAAVABUAAQAGAAEAAAAVABYAAQAGAAIAAAAWABUAAQAEAAQAAAAWABYAAQAGAAIAAAAXABUAAQAHAAAAAAAXABYAAQAHAAIAAAAaABIAAQAFAAAAAAAaABMAAQAFAAIAAAAbABEAAQAFAAAAAAAbABIAAQAFAAQAAAAbABMAAQAGAAIAAAAcABAAAQAFAAAAAAAcABEAAQAFAAQAAAAcABIAAQAGAAEAAAAcABMAAQAFAAMAAAAcABQAAQAFAAIAAAAdABAAAQAHAAAAAAAdABEAAQAHAAEAAAAdABIAAQAEAAQAAAAdABMAAQAGAAEAAAAdABQAAQAGAAIAAAAeABIAAQAHAAAAAAAeABMAAQAEAAQAAAAeABQAAQAFAAMAAAAeABUAAQAFAAEAAAAeABYAAQAFAAIAAAAfABMAAQAHAAAAAAAfABQAAQAEAAQAAAAfABUAAQAGAAEAAAAfABYAAQAGAAIAAAAgABQAAQAHAAAAAAAgABUAAQAHAAEAAAAgABYAAQAHAAIAAAA=")
+tile_set = ExtResource("1_h72fp")
+
+[node name="paths" type="TileMapLayer" parent="." unique_id=932061189]
+y_sort_enabled = true
+texture_filter = 1
+tile_set = ExtResource("1_h72fp")
+
+[node name="foliage" type="TileMapLayer" parent="." unique_id=267022157]
+y_sort_enabled = true
+texture_filter = 1
 tile_set = ExtResource("1_h72fp")
 
 [node name="Fish2" parent="." unique_id=1481219641 instance=ExtResource("3_nj0n0")]

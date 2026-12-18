@@ -28,12 +28,12 @@ signal on_chunk_ready(pos)
 ##may even pass the tile layers plus some metadata to the generator so it do more of the work
 #@export var foilage_layer : TileMapLayer
 ##assign tile layers to be checked or managed by this node
-@export var tile_layers : Array[TileMapLayer] :
-	set(value):
-		tile_layers = value
-		_layers = value
-	get():
-		return _layers
+@export var tile_layers : Array[TileMapLayer] #:
+#	set(value):
+#		tile_layers = value
+#		_layers = value
+#	get():
+#		return _layers
 ##since there may be a few tile layers4r
 @export var default_tile_size : Vector2i = Vector2i(16,16)
 ##masks that are applied to certain generators that may need smoothing within this map. 
@@ -63,15 +63,15 @@ func load_map()->void:
 ##Get an array of tile data at the provide coords. flags is an otinal parameter
 ##for extentions to filter out which layers get checked. target is the array
 ##return incase one want to reuse that same array
-func get_tiles(coord:Vector2i=Vector2i(), flags:int = 0, target = []) -> Array[TileData]:
+#func get_tiles(coord:Vector2i=Vector2i(), flags:int = 0, target = []) -> Array[TileData]:
 	#var data = foilage_layer.get_cell_tile_data(coord)
 	#if (data):
 	#	target.append(data)
-	for tile_layer in tile_layers:
-		var data = tile_layer.get_cell_tile_data(coord)
-		if (data):
-			target.append(data)
-	return target
+#	for tile_layer in tile_layers:
+#		var data = tile_layer.get_cell_tile_data(coord)
+#		if (data):
+#			target.append(data)
+#	return target
 
 ##get the tile sized used by this node. Flags to filter if there more than one 
 ##managed standard. This is for chunk base generation, but should try to use the
@@ -110,7 +110,7 @@ func generate()->void:
 	#may need to be a resource so it can be declare in the editor
 	for region_x in range(region_size):
 		for region_y in range(region_size):
-			if foilage_generator and tile_layers[0]:
+			if foilage_generator and _layers:
 				for chunk_x in range(chunk_size):
 					for chunk_y in range(chunk_size):
 						coord = Vector2i(
@@ -121,7 +121,21 @@ func generate()->void:
 						global_coord.x = coord.x*tile_size.x +global_position.x
 						global_coord.y = coord.y*tile_size.y +global_position.y
 						tileData.clear()
-						get_tiles(coord,0,tileData)
+						#NOTE: should filter tiles
+						#also generator could handle get tiles and filtering them
+						#if pass the _layer dictionary
+						#just need to decided on how to handle the filter
+						#basicly paths ignore most blockage
+						#could resever the first 1 or 2 bits for block level 
+						#and the rest for flags or have three ints for level, allow, and block
+						#level just tsate anything below it can be writen over so ground 1, water 2, path 3
+						#while props are 0 meaning they block all and are block all
+						#but filter may be easier. flag 2 set means ground will prevent generation
+						#flag 3 is water blocking, flag 4 is path blocking.
+						#flag 1 would be the default block. also generation order
+						#will affect what takes over empty spots so filter are less needed
+						#except for modifing static levels and teh generator could handle that
+						get_tiles(coord,tileData)
 						if (tileData.size() == 0):
 							
 						#if foilage_layer.get_cell_tile_data(coord) == null: 
@@ -135,18 +149,25 @@ func generate()->void:
 								if(waterId >= 0):
 									#TODO: probably should let the generator read the tilemap or layer to check for existing tiles
 									#so it can merge better with static content
-									tile_layers[0].set_cell(coord,tile_data.source_id,water_generator.connection_pos(waterId))
+									set_tile(coord,tile_data.source_id,water_generator.connection_pos(waterId),tile_data.alternative_tile,tile_data.layer_id)
+									#tile_layers[0].set_cell(coord,tile_data.source_id,water_generator.connection_pos(waterId))
 									if (waterId != 14 && waterId != 0 && fish_enitity):
 										if (randf() <= fish_spawn_chance):
-											var fish = fish_enitity.instantiate()
-											fish.global_position = tile_layers[0].map_to_local(coord)
-											add_child(fish)
+											var layer = get_tilemap_layer(tile_data.layer_id)
+											#NOTE: need to handle spawning better
+											if (layer):
+												var fish = fish_enitity.instantiate()
+												fish.global_position = layer.map_to_local(coord)
+												add_child(fish)
 								else:
-									tile_layers[0].set_cell(coord,tile_data.source_id,tile_data.atlas_coords)
+									set_tile(coord,tile_data.source_id,tile_data.atlas_coords,tile_data.alternative_tile,tile_data.layer_id)
+									#tile_layers[0].set_cell(coord,tile_data.source_id,tile_data.atlas_coords)
 						#if foilage_layer.get_cell_tile_data(coord) == null: 
 						#	data = foilage_generator.get_tile_info(coord)
 						#	if data:
 						#		foilage_layer.set_cell(coord,data.source_id,data.atlas_coords)
+						#else:
+							#print_debug(TileData)
 			else:
 				return
 			await get_tree().process_frame
