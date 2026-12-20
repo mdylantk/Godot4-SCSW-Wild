@@ -1,7 +1,6 @@
 [gd_scene format=4 uid="uid://blyxjt47otoln"]
 
 [ext_resource type="Script" uid="uid://c3vqnafptavcg" path="res://Common/Data/Scripts/One_Bit_Tilemap.gd" id="1_kqyom"]
-[ext_resource type="Resource" uid="uid://c7267jk27323m" path="res://Common/Data/Resources/World_Foilage_Generator.tres" id="2_0gjrj"]
 [ext_resource type="TileSet" uid="uid://digeb0qjjwxn0" path="res://Game/Assets/low_Bit_Tileset.tres" id="3_abs8k"]
 [ext_resource type="PackedScene" uid="uid://dlylyvjyir5df" path="res://Game/Scenes/Actors/NCP.tscn" id="4_jh267"]
 [ext_resource type="PackedScene" uid="uid://bnt60muvh63sj" path="res://Game/Interactions/Interactive_Component.tscn" id="5_80pv0"]
@@ -155,12 +154,10 @@ script = ExtResource("7_qdaw7")
 action = SubResource("Resource_gnhg2")
 metadata/_custom_type_script = "uid://cel2qwa77xtl5"
 
-[node name="TileMap" type="Node2D" unique_id=1020334460 node_paths=PackedStringArray("tile_layers")]
+[node name="TileMap" type="Node2D" unique_id=1020334460]
 y_sort_enabled = true
 texture_filter = 1
 script = ExtResource("1_kqyom")
-foilage_generator = ExtResource("2_0gjrj")
-tile_layers = [NodePath("water")]
 metadata/_edit_vertical_guides_ = [1024.0]
 metadata/_edit_horizontal_guides_ = [1024.0]
 

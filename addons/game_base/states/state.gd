@@ -52,7 +52,9 @@ func set_data(key: String, value: Variant) -> void:
 		
 ##this is another way of calling get_meta to match get_data
 ##it may be overriden if metadata is not being used to extend the state
-func get_data(key: String, default: Variant) -> Variant:
+func get_data(key: String, default: Variant = null) -> Variant:
+	if (!has_meta(key)):
+		return default
 	return get_meta(key, default)
 
 func is_meta_key_public(id:Variant)->bool:

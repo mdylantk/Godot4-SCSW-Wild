@@ -1,16 +1,13 @@
 [gd_scene format=3 uid="uid://ba1djs75axgrn"]
 
 [ext_resource type="Script" uid="uid://c3vqnafptavcg" path="res://Common/Data/Scripts/One_Bit_Tilemap.gd" id="1_pxaw0"]
-[ext_resource type="Resource" uid="uid://c7267jk27323m" path="res://Common/Data/Resources/World_Foilage_Generator.tres" id="2_adtg8"]
 [ext_resource type="TileSet" uid="uid://digeb0qjjwxn0" path="res://Game/Assets/low_Bit_Tileset.tres" id="3_s2now"]
 
-[node name="TileMap" type="Node2D" unique_id=2123895089 node_paths=PackedStringArray("tile_layers")]
+[node name="TileMap" type="Node2D" unique_id=2123895089]
 y_sort_enabled = true
 texture_filter = 1
 script = ExtResource("1_pxaw0")
-foilage_generator = ExtResource("2_adtg8")
-tile_layers = [NodePath("Layer0")]
-enable_height_masking = false
+generator_masks = Dictionary[String, Vector4]({})
 metadata/_edit_vertical_guides_ = [1024.0, 192.0, 832.0]
 metadata/_edit_horizontal_guides_ = [1024.0, 832.0, 192.0]
 

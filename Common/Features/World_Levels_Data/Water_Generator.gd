@@ -6,52 +6,109 @@ class_name Water_Generator extends Generator_Data
 
 @export var water_tile : Tile_Info
 
-#a circle mask with a soild inner(mask[2])2 and a fading outter (mask[3]) radius
-func get_mask_value(coord: Vector2i,mask=[0,0,0,0]) -> float:
-	var x = coord.x - mask[0]
-	var y = coord.y - mask[1]
+@export var fish_spawn_chance:float =0.1
+@export var fish_entity:PackedScene = load("uid://dghoogotf0r7u")
 
+##this states which masks will be applied to this generator
+@export var applied_masks :Array[String] =["terrain"]
+
+#a circle mask with a soild inner(mask[2])2 and a fading outter (mask[3]) radius
+func get_mask_value(coord: Vector2i,mask=Vector4()) -> float:
+	var x = coord.x - mask.x
+	var y = coord.y - mask.y
 	var distance = sqrt(x * x + y * y)
-	if distance <= mask[2]:
+	if distance <= mask.z:
 		return 1.0
 
-	if distance >= mask[3]:
+	if distance >= mask.w:
 		return 0.0
 
-	return  1.0 - ((distance - mask[2])/ (mask[3] - mask[2]))
+	return  1.0 - ((distance - mask.z)/ (mask.w - mask.z))
 	
-func get_masks_value(coord: Vector2i, masks:Array):
+func get_masks_value(coord: Vector2i, masks:Dictionary[String,Vector4]):
 	var value = 0
-	for mask in masks:
-		value = max(value, get_mask_value(coord, mask))
+	for mask_id in masks:
+		if applied_masks.has(mask_id):
+			value = max(value, get_mask_value(coord, masks.get(mask_id)))
 	return value
 
-func get_connection_id(coord: Vector2i, tile_width:int=16, tile_height:int=16, masks:Array = [])->int:
+
+func check_if_water_tile(tile_layers:Dictionary[Variant,TileMapLayer],coord:Vector2i, global_coord:Vector2, masks:Dictionary[String,Vector4]={})->bool:
+	if (!can_set_tile(tile_layers,coord)):
+		var layer:TileMapLayer = tile_layers.get("water")
+		if (layer):
+			if(layer.get_cell_tile_data(coord)):
+				return true
+		return false
+	return water_map.get_noise_2d(global_coord.x,global_coord.y)+ get_masks_value(coord,masks)*2 <= water_level
+
+
+#need to check the layers and if blocked, then treat as not water, but if water, then probably should connect
+#and change the water to a connection
+func get_connection_id(tile_layers:Dictionary[Variant,TileMapLayer],coord: Vector2i, global_coord:Vector2, tile_size:Vector2i=Vector2i(), masks:Dictionary[String,Vector4]={})->int:
 	#TODO: need to have it pass a something that can be used to offset the water level so static chunks and maybe 
 	#random chucks wont need to worry about messing up water
-	var check_point = Vector2i(coord.x-tile_width,coord.y-tile_height)
-	var nw = water_map.get_noise_2d(check_point.x,check_point.y) + get_masks_value(check_point,masks)*2 <= water_level
-	check_point.x = coord.x
-	check_point.y = coord.y-tile_height
-	var n= water_map.get_noise_2d(check_point.x,check_point.y) + get_masks_value(check_point,masks)*2 <= water_level
-	check_point.x = coord.x+tile_width
-	check_point.y = coord.y-tile_height
-	var ne= water_map.get_noise_2d(check_point.x,check_point.y) + get_masks_value(check_point,masks)*2 <= water_level
-	check_point.x = coord.x+tile_width
-	check_point.y = coord.y
-	var e= water_map.get_noise_2d(check_point.x,check_point.y) + get_masks_value(check_point,masks)*2 <= water_level
-	check_point.x = coord.x+tile_width
-	check_point.y = coord.y+tile_height
-	var se= water_map.get_noise_2d(check_point.x,check_point.y) + get_masks_value(check_point,masks)*2 <= water_level
-	check_point.x = coord.x
-	check_point.y = coord.y+tile_height
-	var s= water_map.get_noise_2d(check_point.x,check_point.y) + get_masks_value(check_point,masks)*2 <= water_level
-	check_point.x = coord.x-tile_width
-	check_point.y = coord.y+tile_height
-	var sw =water_map.get_noise_2d(check_point.x,check_point.y) + get_masks_value(check_point,masks)*2 <= water_level
-	check_point.x = coord.x -tile_width
-	check_point.y = coord.y
-	var w= water_map.get_noise_2d(check_point.x,check_point.y) + get_masks_value(check_point,masks)*2 <= water_level
+	var check_coord:Vector2i = Vector2i(coord.x-1, coord.y-1)
+	var check_point = Vector2(global_coord.x-tile_size.x,global_coord.y-tile_size.y)
+	#check_coord *= tile_size
+	var nw = check_if_water_tile(tile_layers,check_coord,check_point,masks)
+	#NOTE: could make an array of cords and add it to the cord and then for global, 
+	#well times it by size and add to global coord should work
+	#water_map.get_noise_2d(check_point.x,check_point.y) + get_masks_value(check_point,masks)*2 <= water_level
+	check_coord.x = coord.x
+	check_coord.y = coord.y - 1
+	#check_coord *= tile_size
+	check_point.x = global_coord.x
+	check_point.y = global_coord.y-tile_size.y
+	var n= check_if_water_tile(tile_layers,check_coord,check_point,masks)
+
+	#water_map.get_noise_2d(check_point.x,check_point.y) + get_masks_value(check_point,masks)*2 <= water_level
+	check_coord.x = coord.x + 1
+	check_coord.y = coord.y - 1
+	#check_coord *= tile_size
+	check_point.x = global_coord.x+tile_size.y
+	check_point.y = global_coord.y-tile_size.y
+	var ne= check_if_water_tile(tile_layers,check_coord,check_point,masks)
+
+	#water_map.get_noise_2d(check_point.x,check_point.y) + get_masks_value(check_point,masks)*2 <= water_level
+	check_coord.x = coord.x + 1
+	check_coord.y = coord.y 
+	#check_coord *= tile_size
+	check_point.x = global_coord.x+tile_size.y
+	check_point.y = global_coord.y
+	var e= check_if_water_tile(tile_layers,check_coord,check_point,masks)
+
+	#water_map.get_noise_2d(check_point.x,check_point.y) + get_masks_value(check_point,masks)*2 <= water_level
+	check_coord.x = coord.x + 1
+	check_coord.y = coord.y + 1
+	#check_coord *= tile_size
+	check_point.x = global_coord.x+tile_size.y
+	check_point.y = global_coord.y+tile_size.y
+	var se= check_if_water_tile(tile_layers,check_coord,check_point,masks)
+
+	#water_map.get_noise_2d(check_point.x,check_point.y) + get_masks_value(check_point,masks)*2 <= water_level
+	check_coord.x = coord.x
+	check_coord.y = coord.y + 1
+	#check_coord *= tile_size
+	check_point.x = global_coord.x
+	check_point.y = global_coord.y+tile_size.y
+	var s= check_if_water_tile(tile_layers,check_coord,check_point,masks)
+
+	#water_map.get_noise_2d(check_point.x,check_point.y) + get_masks_value(check_point,masks)*2 <= water_level
+	check_coord.x = coord.x - 1
+	check_coord.y = coord.y + 1
+	#check_coord *= tile_size
+	check_point.x = global_coord.x-tile_size.y
+	check_point.y = global_coord.y+tile_size.y
+	var sw =check_if_water_tile(tile_layers,check_coord,check_point,masks)
+	#water_map.get_noise_2d(check_point.x,check_point.y) + get_masks_value(check_point,masks)*2 <= water_level
+	check_coord.x = coord.x - 1
+	check_coord.y = coord.y
+	#check_coord *= tile_size
+	check_point.x = global_coord.x - tile_size.y
+	check_point.y = global_coord.y
+	var w= check_if_water_tile(tile_layers,check_coord,check_point,masks)
+	#water_map.get_noise_2d(check_point.x,check_point.y) + get_masks_value(check_point,masks)*2 <= water_level
 	
 	var id = 0
 	if (nw):
@@ -82,11 +139,31 @@ func connection_pos(id, width=8):
 
 
 
-func get_tile_info(coord : Vector2i, masks:Array = [])->Tile_Info:
-	var height = water_map.get_noise_2d(coord.x,coord.y) + get_masks_value(coord,masks)*2
+func get_tile_info(coord : Vector2i, global_coord : Vector2, masks:Dictionary[String,Vector4]={})->Tile_Info:
+	var height = water_map.get_noise_2d(global_coord.x,global_coord.y) + get_masks_value(coord,masks)*2
 	if height > water_level:
 		return null
 	return water_tile
-
+	
+	
+func generate_tile(owner:Node, tile_layers:Dictionary[Variant,TileMapLayer], coord:Vector2i= Vector2i(), masks:Dictionary[String,Vector4]={}):
+	if (!can_set_tile(tile_layers,coord)):
+		return
+	var layer: TileMapLayer = tile_layers.get(water_tile.layer_id)
+	if(!layer or !layer.tile_set):
+		return
+	var global_coord:Vector2 =owner.global_position + Vector2(coord *layer.tile_set.tile_size)
+	var tile_info :Tile_Info = get_tile_info(coord,global_coord,masks)
+	if(!tile_info):
+		return
+	var waterId = get_connection_id(tile_layers, coord, global_coord,layer.tile_set.tile_size,masks)
+	#water_generator.connection_pos(waterId)
+	if(waterId >= 0):
+		layer.set_cell(coord,tile_info.source_id,connection_pos(waterId),tile_info.alternative_tile)
+		if (waterId != 14 && waterId != 0 && fish_entity):
+			if (randf() <= fish_spawn_chance):
+				var fish = fish_entity.instantiate()
+				fish.global_position = layer.map_to_local(coord)
+				owner.add_child(fish)
 	
 	

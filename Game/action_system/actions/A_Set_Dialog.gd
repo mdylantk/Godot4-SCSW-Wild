@@ -56,6 +56,7 @@ func _run(action_state:Action_State) -> bool:
 	if accept_action != null:
 		dialog_state.accept_task = func():
 			run_sub_action(accept_action,action_state)
+			end(action_state)
 			#accept_action.run(action_state)
 	else:
 		dialog_state.accept_task = func():pass
@@ -63,9 +64,11 @@ func _run(action_state:Action_State) -> bool:
 	if cancel_action != null:
 		dialog_state.cancel_task = func():
 			run_sub_action(cancel_action,action_state)
+			end(action_state)
 			#cancel_action.run(action_state)
 	else:
-		dialog_state.cancel_task = func():pass
+		dialog_state.cancel_task = func():
+			end(action_state,true)
 	
 	#may be able to use callables for the action
 	#so the dialog won't need to depend on the action 
@@ -95,4 +98,5 @@ func _run(action_state:Action_State) -> bool:
 	#NOTE: should the data be set here? could isolate it and add a flag stating
 	#on merging or overriding it. 
 	#could have a set text that just do not override the data
-	return super(action_state)
+	return true
+	#return super(action_state)

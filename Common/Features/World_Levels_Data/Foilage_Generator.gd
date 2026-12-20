@@ -14,6 +14,8 @@ class_name Foilage_Generator extends Generator_Data
 @export var tree_set : Array[Tile_Info]
 @export var rock_weight: int = 25
 @export var rock_set : Array[Tile_Info]
+
+@export var foliage_layer_id :String = "foliage"
 	
 func pick_foliage(pos)->Tile_Info:
 	
@@ -34,7 +36,26 @@ func pick_foliage(pos)->Tile_Info:
 		return empty_tile
 
 
-func get_tile_info(coord : Vector2i, masks:Array =[])->Tile_Info:
-	return pick_foliage(coord)
-	
+func get_tile_info(coord : Vector2i, global_coord : Vector2, masks:Dictionary[String,Vector4]={})->Tile_Info:
+	return pick_foliage(global_coord)
+
+#NOTE: THE TIOLE HANDLER WON'T KNOW THE LAYER SIZE. the generator should have a way to tell 
+#either by poviding a default id for the layer to sample, picking a tile info without needing the global coords
+#or providing a default size
+func generate_tile(owner:Node,tile_layers:Dictionary[Variant,TileMapLayer], coord:Vector2i= Vector2i(), masks:Dictionary[String,Vector4]={}):
+	if (owner==null):
+		return
+	if (!can_set_tile(tile_layers,coord)):
+		return
+	var layer: TileMapLayer = tile_layers.get(foliage_layer_id)
+	if(!layer or !layer.tile_set):
+		return
+	var tile_info :Tile_Info = pick_foliage(owner.global_position + Vector2(coord *layer.tile_set.tile_size))
+	if(!tile_info):
+		return
+	if (tile_info.layer_id != foliage_layer_id):
+		layer = tile_layers.get(tile_info.layer_id)
+		if(!layer):
+			return
+	layer.set_cell(coord,tile_info.source_id,tile_info.atlas_coords,tile_info.alternative_tile)
 	
