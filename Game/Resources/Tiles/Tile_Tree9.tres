@@ -7,6 +7,6 @@
 script = ExtResource("1_xdkb8")
 name = "Tree8"
 source_tile_set = ExtResource("2_yai6j")
-source_id = 1
+source_id = 2
 atlas_coords = Vector2i(10, 17)
 layer_id = "foliage"

@@ -50,6 +50,9 @@ func load_map()->void:
 func generate()->void:
 	map_is_loaded = false
 	var coord : Vector2i
+	var generator_state = Generator_Data.create_generator_state(
+		self, _layers, generator_masks
+	)
 	#TODO:either duplicate the generator and have it have a state or pass
 	#a state to the generator
 	#this state is to log what coords was populated with meta of useful infomation (such as bitflag)
@@ -68,6 +71,8 @@ func generate()->void:
 					)
 					for generator in generators:
 						#todo: generator owner should be a node2d (since it for tilemaps and need global position)
-						generator.generate_tile(self, _layers, coord,generator_masks)
+						generator.generate_tile(coord,generator_state)
 			await get_tree().process_frame
+	for generator in generators:
+		generator.post_generate_tiles(generator_state)
 	map_is_loaded = true

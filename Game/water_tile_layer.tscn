@@ -1,0 +1,8 @@
+[gd_scene format=3 uid="uid://v85q6mkw2n0d"]
+
+[ext_resource type="TileSet" uid="uid://dfwmci5m6regs" path="res://Game/Assets/top_down_water_tile_set.tres" id="1_o2dge"]
+
+[node name="water" type="TileMapLayer" unique_id=1272043714]
+y_sort_enabled = true
+use_parent_material = true
+tile_set = ExtResource("1_o2dge")

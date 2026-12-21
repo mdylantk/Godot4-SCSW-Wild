@@ -42,10 +42,12 @@ func get_tile_info(coord : Vector2i, global_coord : Vector2, masks:Dictionary[St
 #NOTE: THE TIOLE HANDLER WON'T KNOW THE LAYER SIZE. the generator should have a way to tell 
 #either by poviding a default id for the layer to sample, picking a tile info without needing the global coords
 #or providing a default size
-func generate_tile(owner:Node,tile_layers:Dictionary[Variant,TileMapLayer], coord:Vector2i= Vector2i(), masks:Dictionary[String,Vector4]={}):
+func generate_tile(coord:Vector2i= Vector2i(),state:Dictionary[String,Variant] = {})->void:
+	var owner:Node2D = state.get("owner")
+	var tile_layers:Dictionary[Variant,TileMapLayer] = state.get("tile_layers",{})
 	if (owner==null):
 		return
-	if (!can_set_tile(tile_layers,coord)):
+	if (!can_set_tile(coord,state)):
 		return
 	var layer: TileMapLayer = tile_layers.get(foliage_layer_id)
 	if(!layer or !layer.tile_set):
@@ -58,4 +60,6 @@ func generate_tile(owner:Node,tile_layers:Dictionary[Variant,TileMapLayer], coor
 		if(!layer):
 			return
 	layer.set_cell(coord,tile_info.source_id,tile_info.atlas_coords,tile_info.alternative_tile)
+	var coord_cache : Dictionary = get_tile_data_cache(coord,state)
+	coord_cache.set(tile_info.layer_id,layer.get_cell_tile_data(coord))
 	
