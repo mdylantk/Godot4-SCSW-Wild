@@ -12,6 +12,16 @@ class_name Water_Generator extends Generator_Data
 ##this states which masks will be applied to this generator
 @export var applied_masks :Array[String] =["terrain"]
 
+const neighboring_bit:Dictionary[Vector2i,int]={
+	Vector2i(-1,-1):1,
+	Vector2i(0,-1):2,
+	Vector2i(1,-1):4,
+	Vector2i(1,0):8,
+	Vector2i(1,1):16,
+	Vector2i(0,1):32,
+	Vector2i(-1,1):64,
+	Vector2i(-1,0):128
+}
 #a circle mask with a soild inner(mask[2])2 and a fading outter (mask[3]) radius
 func get_mask_value(coord: Vector2i,mask=Vector4()) -> float:
 	var x = coord.x - mask.x
@@ -33,119 +43,49 @@ func get_masks_value(coord: Vector2i, masks:Dictionary[String,Vector4]):
 	return value
 
 
-func check_if_water_tile(coord:Vector2i, global_coord:Vector2,state:Dictionary[String,Variant] = {},log_dirty:bool=true)->bool:
-	var tile_layers:Dictionary[Variant,TileMapLayer] = state.get("tile_layers",{})
-	var masks:Dictionary[String,Vector4] = state.get("masks",{})
-	if (!can_set_tile(coord,state)):
-		var layer:TileMapLayer = tile_layers.get("water")
+func check_if_water_tile(coord:Vector2i, global_coord:Vector2,state:Dictionary[StringName,Variant] = {},log_dirty:bool=true)->bool:
+	#var tile_layers:Dictionary[Variant,TileMapLayer] = state.get(LAYERS_KEY,{})
+	var masks:Dictionary[String,Vector4] = state.get(MASKS_KEY,{})
+		#var layer:TileMapLayer = tile_layers.get(WATER_KEY)
 		#if the coord was generated with this, it will return true instead of running
 		#any more checks
-		if (state.get("generated_water_tiles",[]).has(coord)):
-			return true
-		if (layer):
-			var tile_data = layer.get_cell_tile_data(coord)
-			if(tile_data):
-				if (!log_dirty):
-					return true
-				var dirty_tiles : Array
-				if (!state.has("dirty_water_tiles")):
-					state.set("dirty_water_tiles",dirty_tiles)
-				else: 
-					dirty_tiles = state.get("dirty_water_tiles")
-				if (dirty_tiles.has(coord)):
-					return true
-				dirty_tiles.append(coord)
-				return true
+	var cache_tiles:Dictionary = get_tiles_cache(coord, state, false)
+	var generated_tiles:Dictionary = get_generated_tiles(coord, state, false)
+	if (!cache_tiles && !generated_tiles):
+		update_tile_cache(coord,state)
+		#NOTE: needs to update the ref since if null, then it is likly
+		#using the null dictionary. 
+		cache_tiles = get_tiles_cache(coord, state, false)
+	var dirty_tile_data:TileData = cache_tiles.get(water_tile.layer_id)
+	if (cache_tiles.get(water_tile.layer_id)):
+		if(log_dirty):
+			var dirty_tiles:Dictionary = get_dirty_tiles(coord,state)
+			dirty_tiles.set(water_tile.layer_id,dirty_tile_data)
+		return true
+	
+	if (generated_tiles.get(water_tile.layer_id)):
+		return true
+	if (!can_set_tile(coord,state)):
 		return false
 	return water_map.get_noise_2d(global_coord.x,global_coord.y)+ get_masks_value(coord,masks)*2 <= water_level
 
 
 #need to check the layers and if blocked, then treat as not water, but if water, then probably should connect
 #and change the water to a connection
-func get_connection_id(coord: Vector2i, global_coord:Vector2, tile_size:Vector2i=Vector2i(), state:Dictionary[String,Variant] = {},log_dirty:bool=true)->int:
+func get_connection_id(coord: Vector2i, global_coord:Vector2, tile_size:Vector2i=Vector2i(), state:Dictionary[StringName,Variant] = {},log_dirty:bool=true)->int:
 	#TODO: need to have it pass a something that can be used to offset the water level so static chunks and maybe 
 	#random chucks wont need to worry about messing up water
 	var check_coord:Vector2i = Vector2i(coord.x-1, coord.y-1)
-	var check_point = Vector2(global_coord.x-tile_size.x,global_coord.y-tile_size.y)
+	var check_point:Vector2 = Vector2(global_coord.x-tile_size.x,global_coord.y-tile_size.y)
 	#check_coord *= tile_size
-	var nw = check_if_water_tile(check_coord,check_point,state,log_dirty)
-	#NOTE: could make an array of cords and add it to the cord and then for global, 
-	#well times it by size and add to global coord should work
-	#water_map.get_noise_2d(check_point.x,check_point.y) + get_masks_value(check_point,masks)*2 <= water_level
-	check_coord.x = coord.x
-	check_coord.y = coord.y - 1
-	#check_coord *= tile_size
-	check_point.x = global_coord.x
-	check_point.y = global_coord.y-tile_size.y
-	var n= check_if_water_tile(check_coord,check_point,state,log_dirty)
-
-	#water_map.get_noise_2d(check_point.x,check_point.y) + get_masks_value(check_point,masks)*2 <= water_level
-	check_coord.x = coord.x + 1
-	check_coord.y = coord.y - 1
-	#check_coord *= tile_size
-	check_point.x = global_coord.x+tile_size.y
-	check_point.y = global_coord.y-tile_size.y
-	var ne= check_if_water_tile(check_coord,check_point,state,log_dirty)
-
-	#water_map.get_noise_2d(check_point.x,check_point.y) + get_masks_value(check_point,masks)*2 <= water_level
-	check_coord.x = coord.x + 1
-	check_coord.y = coord.y 
-	#check_coord *= tile_size
-	check_point.x = global_coord.x+tile_size.y
-	check_point.y = global_coord.y
-	var e= check_if_water_tile(check_coord,check_point,state,log_dirty)
-
-	#water_map.get_noise_2d(check_point.x,check_point.y) + get_masks_value(check_point,masks)*2 <= water_level
-	check_coord.x = coord.x + 1
-	check_coord.y = coord.y + 1
-	#check_coord *= tile_size
-	check_point.x = global_coord.x+tile_size.y
-	check_point.y = global_coord.y+tile_size.y
-	var se= check_if_water_tile(check_coord,check_point,state,log_dirty)
-
-	#water_map.get_noise_2d(check_point.x,check_point.y) + get_masks_value(check_point,masks)*2 <= water_level
-	check_coord.x = coord.x
-	check_coord.y = coord.y + 1
-	#check_coord *= tile_size
-	check_point.x = global_coord.x
-	check_point.y = global_coord.y+tile_size.y
-	var s= check_if_water_tile(check_coord,check_point,state,log_dirty)
-
-	#water_map.get_noise_2d(check_point.x,check_point.y) + get_masks_value(check_point,masks)*2 <= water_level
-	check_coord.x = coord.x - 1
-	check_coord.y = coord.y + 1
-	#check_coord *= tile_size
-	check_point.x = global_coord.x-tile_size.y
-	check_point.y = global_coord.y+tile_size.y
-	var sw =check_if_water_tile(check_coord,check_point,state,log_dirty)
-	#water_map.get_noise_2d(check_point.x,check_point.y) + get_masks_value(check_point,masks)*2 <= water_level
-	check_coord.x = coord.x - 1
-	check_coord.y = coord.y
-	#check_coord *= tile_size
-	check_point.x = global_coord.x - tile_size.y
-	check_point.y = global_coord.y
-	var w= check_if_water_tile(check_coord,check_point,state,log_dirty)
-	#water_map.get_noise_2d(check_point.x,check_point.y) + get_masks_value(check_point,masks)*2 <= water_level
 	
-	var id = 0
-	if (nw):
-		id |= 1;
-	if (n):
-		id |= 2;
-	if (ne):
-		id |= 4;
-	if (e):
-		id |= 8;
-	if (se):
-		id |= 16;
-	if (s):
-		id |= 32;
-	if (sw):
-		id |= 64;
-	if (w):
-		id |= 128;
-	
-	return water_tile.connection[id]
+	var connection_flags:int = 0
+	for neighbor_coord in neighboring_bit:
+		check_coord = coord + neighbor_coord
+		check_point = global_coord + Vector2(tile_size*neighbor_coord)
+		if check_if_water_tile(check_coord,check_point,state,log_dirty):
+			connection_flags |= neighboring_bit.get(neighbor_coord)
+	return water_tile.connection[connection_flags]
 
 func connection_pos(id, width=8):
 	var tile= Vector2i(
@@ -162,28 +102,81 @@ func get_tile_info(coord : Vector2i, global_coord : Vector2, masks:Dictionary[St
 		return null
 	return water_tile
 
-func post_generate_tiles(state:Dictionary[String,Variant] = {}):
-	var owner:Node2D = state.get("owner")
-	var tile_layers:Dictionary[Variant,TileMapLayer] = state.get("tile_layers",{})
+func post_generate_tiles(state:Dictionary[StringName,Variant] = {}):
+	var owner:Node2D = state.get(OWNER_KEY)
+	var tile_layers:Dictionary[Variant,TileMapLayer] = state.get(LAYERS_KEY,{})
 	var layer: TileMapLayer = tile_layers.get(water_tile.layer_id)
-	if (state.has("dirty_water_tiles")):
-		var dirty_tiles:Array = state.get("dirty_water_tiles",[])
-		for i in range(dirty_tiles.size()):
-			var dirty_coord = dirty_tiles.pop_back()
-			var dirty_global_coord:Vector2 =owner.global_position + Vector2(dirty_coord *layer.tile_set.tile_size)
-			if (typeof(dirty_coord) == TYPE_VECTOR2I):
-				var connection_id = get_connection_id(dirty_coord, dirty_global_coord,layer.tile_set.tile_size,state,false)
-				if(connection_id >= 0):
-					layer.set_cell(dirty_coord,water_tile.source_id,connection_pos(connection_id),water_tile.alternative_tile)
-					var coord_cache : Dictionary = get_tile_data_cache(dirty_coord,state)
-					coord_cache.set(water_tile.layer_id,layer.get_cell_tile_data(dirty_coord))
-			await owner.get_tree().process_frame
-
+	#
+	#if (state.has("dirty_water_tiles")):
+	#	var dirty_tiles:Array = state.get("dirty_water_tiles",[])
+	var loops_count:int = 0
 	
-func generate_tile(coord:Vector2i= Vector2i(), state:Dictionary[String,Variant] = {})->void:
-	var owner:Node2D = state.get("owner")
-	var tile_layers:Dictionary[Variant,TileMapLayer] = state.get("tile_layers",{})
-	var masks:Dictionary[String,Vector4] = state.get("masks",{})
+	#cheaty way to have this start a frame after post was called
+	#since generate might have just been called, delaying it allows
+	#reducing overloading the frame
+	await owner.get_tree().process_frame
+	
+	for generated_coord in state.get(GENERATED_TILES_KEY):
+		loops_count += 1
+		if (get_generated_tiles(generated_coord,state).has(water_tile.layer_id)):
+			update_tile(generated_coord,state)
+			if (loops_count > 4):
+				loops_count = 0
+				if (!owner || !owner.is_inside_tree()):
+					#break the logic if no owner or not part of tree
+					break
+				await owner.get_tree().process_frame
+				
+	
+	for dirty_coord in state.get(DIRTY_TILES_KEY):
+		loops_count += 1
+		var dirty_tiles : Dictionary = get_dirty_tiles(dirty_coord,state,false)
+		if(!dirty_tiles):
+			continue
+		if (!dirty_tiles.get(water_tile.layer_id)):
+			continue
+		var dirty_global_coord:Vector2 = owner.global_position + Vector2(dirty_coord *layer.tile_set.tile_size)
+		var connection_id = get_connection_id(dirty_coord, dirty_global_coord,layer.tile_set.tile_size,state,false)
+		if(connection_id >= 0):
+			layer.set_cell(dirty_coord,water_tile.source_id,connection_pos(connection_id),water_tile.alternative_tile)
+			var modified_tiles : Dictionary = get_modified_tiles(dirty_coord,state)
+			modified_tiles.set(water_tile.layer_id,layer.get_cell_tile_data(dirty_coord))
+		if (loops_count > 4):
+			loops_count = 0
+			if (!owner || !owner.is_inside_tree()):
+				break
+			await owner.get_tree().process_frame
+			
+#TODO:maybe in the post gen connect generated tiles and then generate dirty
+#as well as gen fish
+func update_tile(coord:Vector2i= Vector2i(), state:Dictionary[StringName,Variant] = {}):
+	var owner:Node2D = state.get(OWNER_KEY)
+	var tile_layers:Dictionary[Variant,TileMapLayer] = state.get(LAYERS_KEY,{})
+	var layer: TileMapLayer = tile_layers.get(water_tile.layer_id)
+	if(!layer or !layer.tile_set):
+		return
+	var global_coord:Vector2 =owner.global_position + Vector2(coord *layer.tile_set.tile_size)
+	var tile_info :Tile_Info = water_tile
+	var waterId = get_connection_id(coord, global_coord,layer.tile_set.tile_size,state)
+	#water_generator.connection_pos(waterId)
+	if(waterId >= 0):
+		layer.set_cell(coord,tile_info.source_id,connection_pos(waterId),tile_info.alternative_tile)
+		
+		var tile_data:TileData = layer.get_cell_tile_data(coord)
+		if (!tile_data):
+			return
+		#var generated_tiles:Dictionary = get_generated_tiles(coord, state)
+		#generated_tiles.set(tile_info.layer_id,tile_data)
+		if (waterId != 14 && waterId != 0 && fish_entity):
+			if (randf() <= fish_spawn_chance):
+				var fish = fish_entity.instantiate()
+				fish.global_position = layer.map_to_local(coord)
+				owner.add_child(fish)
+
+func generate_tile(coord:Vector2i= Vector2i(), state:Dictionary[StringName,Variant] = {})->void:
+	var owner:Node2D = state.get(OWNER_KEY)
+	var tile_layers:Dictionary[Variant,TileMapLayer] = state.get(LAYERS_KEY,{})
+	var masks:Dictionary[String,Vector4] = state.get(MASKS_KEY,{})
 	if (!can_set_tile(coord,state)):
 		return
 	var layer: TileMapLayer = tile_layers.get(water_tile.layer_id)
@@ -193,20 +186,11 @@ func generate_tile(coord:Vector2i= Vector2i(), state:Dictionary[String,Variant] 
 	var tile_info :Tile_Info = get_tile_info(coord,global_coord,masks)
 	if(!tile_info):
 		return
-	var waterId = get_connection_id(coord, global_coord,layer.tile_set.tile_size,state)
-	#water_generator.connection_pos(waterId)
-	if(waterId >= 0):
-		layer.set_cell(coord,tile_info.source_id,connection_pos(waterId),tile_info.alternative_tile)
-		var generated_tiles:Array
-		if (!state.has("generated_water_tiles")):
-			state.set("generated_water_tiles",generated_tiles)
-		else:
-			generated_tiles = state.get("generated_water_tiles",generated_tiles)
-		generated_tiles.append(coord)
-		if (waterId != 14 && waterId != 0 && fish_entity):
-			if (randf() <= fish_spawn_chance):
-				var fish = fish_entity.instantiate()
-				fish.global_position = layer.map_to_local(coord)
-				owner.add_child(fish)
-		var coord_cache : Dictionary = get_tile_data_cache(coord,state)
-		coord_cache.set(tile_info.layer_id,layer.get_cell_tile_data(coord))
+	#moving the connection logic to post since it can add a lot of load and post 
+	#won't stop map from loading
+	layer.set_cell(coord,tile_info.source_id,tile_info.atlas_coords,tile_info.alternative_tile)
+	var tile_data:TileData = layer.get_cell_tile_data(coord)
+	if (!tile_data):
+		return
+	var generated_tiles:Dictionary = get_generated_tiles(coord, state)
+	generated_tiles.set(tile_info.layer_id,tile_data)

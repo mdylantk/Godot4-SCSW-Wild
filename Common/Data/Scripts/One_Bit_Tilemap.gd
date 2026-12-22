@@ -50,7 +50,7 @@ func load_map()->void:
 func generate()->void:
 	map_is_loaded = false
 	var coord : Vector2i
-	var generator_state = Generator_Data.create_generator_state(
+	var generator_state:Dictionary[StringName,Variant] = Generator_Data.create_generator_state(
 		self, _layers, generator_masks
 	)
 	#TODO:either duplicate the generator and have it have a state or pass
@@ -69,7 +69,9 @@ func generate()->void:
 					coord = Vector2i(
 						Vector2i(chunk_x,chunk_y)+(Vector2i(region_x,region_y)*chunk_size)
 					)
+					Generator_Data.update_tile_cache(coord,generator_state)
 					for generator in generators:
+						#generator.update_tile_data_cache(coord,generator_state)
 						#todo: generator owner should be a node2d (since it for tilemaps and need global position)
 						generator.generate_tile(coord,generator_state)
 			await get_tree().process_frame

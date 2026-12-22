@@ -7,6 +7,5 @@
 [resource]
 script = ExtResource("1_bhsbs")
 water_map = ExtResource("2_v07ug")
-water_level = -0.5
 water_tile = ExtResource("3_hc7bi")
 metadata/_custom_type_script = "uid://buyp20ahjgmrw"
