@@ -76,5 +76,9 @@ func generate()->void:
 						generator.generate_tile(coord,generator_state)
 			await get_tree().process_frame
 	for generator in generators:
+		#NOTE: maybe have the state store a post generate state
+		#and use a while loop that await every x time
+		#though the current approch probably better since each post may beed diffrent 
+		#sleep cycles
 		generator.post_generate_tiles(generator_state)
 	map_is_loaded = true
